@@ -54,6 +54,15 @@ const MALES = {
   mirada: { n: 'Mirada descontrolada', cure: 'espejo', sev: 1,
     dicho: ['Ha petrificado al gato. Otra vez.', 'Tengo el pasillo lleno de estatuas de palomas.', 'Miró al repartidor y aún sigue en la puerta.'],
     obs: ['Ojos que destellan', 'Polvillo de piedra alrededor', 'Parpadeo nervioso'] },
+  cuello: { n: 'Cuello torcido', cure: 'venda', sev: 1,
+    dicho: ['Se asomó demasiado a mirar un barco y se le quedó el cuello así.', 'Va por la vida mirando de lado, como si sospechara de todo.', 'Intentó atarse el cuello en un lazo. No le salió bien.'],
+    obs: ['Cuello inclinado hacia un lado', 'Gira entero para mirar', 'Se queja al estirarse'] },
+  fatuo: { n: 'Fuego fatuo apagado', cure: 'luna', sev: .9,
+    dicho: ['Antes encendía bolitas de luz azul por la noche. Ya ni una.', 'Le ponía de lamparilla en el pasillo y ahora me doy con todo.', 'Hace el gesto de encender su fuego y sale un suspiro.'],
+    obs: ['Puntas de las colas frías', 'Ni una chispa azul', 'Duerme mucho y mal'] },
+  colas: { n: 'Colas enredadas', cure: 'pomada', sev: .8,
+    dicho: ['Se ha hecho un nudo con las siete colas. No sé ni cómo.', 'Va arrastrando las colas como una escoba vieja.', 'Persiguió su propia cola. Las siete. A la vez.'],
+    obs: ['Pelo de las colas apelmazado', 'Nudos imposibles', 'Se muerde las colas'] },
 };
 
 const ESPECIES = {
@@ -73,6 +82,10 @@ const ESPECIES = {
     d: 'Nunca le mires a los ojos sin gafas. Nunca.' },
   hidra:     { n: 'Hidra',     base: 0x2f7f74, f: { body: 'lizard', head: 'none', ex: ['hydra', 'tail'] }, anest: 'fuerte', pop: 50, mal: ['cabezas', 'veneno', 'escamas', 'garganta'],
     d: 'Tres cabezas, tres opiniones, un solo estómago.' },
+  kitsune:   { n: 'Kitsune',   base: 0xe89a3c, f: { body: 'fox', head: 'fox', ex: ['sevenTails'] }, anest: 'normal', pop: 40, mal: ['fatuo', 'colas', 'garras', 'garganta'], accent: 0xfff3e2, foxfire: 1,
+    d: 'Zorra de siete colas. Cuantas más colas, más sabia. Y más pelo en el sofá.' },
+  nessie:    { n: 'Nessie',    base: 0x4f7a5e, f: { body: 'plesio', head: 'plesio', ex: ['flippers', 'tail'] }, anest: 'fuerte', pop: 70, mal: ['cuello', 'reseco', 'escamas', 'garganta'], water: 1,
+    d: 'Del lago Ness, de vacaciones en el río. Sale en todas las fotos borrosas.' },
 };
 const SP_IDS = Object.keys(ESPECIES);
 
@@ -83,6 +96,9 @@ const VARIANTES = [
   { id: 'onix',      n: 'Ónix',      hex: 0x34323e,  w: 8,   m: 1.6 },
   { id: 'albino',    n: 'Albino',    hex: 0xf4efe6,  w: 7,   m: 1.8 },
   { id: 'dorado',    n: 'Dorado',    hex: 0xf2c230,  w: 4,   m: 3 },
+  { id: 'cuarzo',    n: 'Cuarzo Rosa', hex: 0xf3a6c4, w: 3,  m: 3.2, gem: 1 },
+  { id: 'rubi',      n: 'Rubí',      hex: 0xc8102e,  w: 2.4, m: 3.6, gem: 1 },
+  { id: 'amatista',  n: 'Amatista',  hex: 0x8e4fd0,  w: 2,   m: 4,   gem: 1 },
   { id: 'arcoiris',  n: 'Arcoíris',  hex: 'rainbow', w: 1.2, m: 6 },
 ];
 const VAR = Object.fromEntries(VARIANTES.map(v => [v.id, v]));

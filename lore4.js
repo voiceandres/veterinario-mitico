@@ -31,10 +31,11 @@ function updSkyDome() {
   skyDome.position.copy(camera.position);
   const bg = scene.background;
   const u = skyDome.material.uniforms;
-  u.hor.value.copy(bg).lerp(new THREE.Color(0xffffff), .25);
+  const lum = clamp((bg.r + bg.g + bg.b) * .5, 0, 1);
+  u.hor.value.copy(bg).lerp(new THREE.Color(0xffffff), .25 * lum);
   u.top.value.copy(bg).multiplyScalar(.72);
   if (sky.sun) u.sunDir.value.copy(sky.sun.position).sub(camera.position).normalize();
-  u.sunCol.value.copy(sun.color).multiplyScalar(Math.max(.15, sun.intensity));
+  u.sunCol.value.copy(sun.color).multiplyScalar(Math.max(0, sun.intensity));
 }
 
 /* ---------------- hierba y flores con viento ---------------- */
@@ -142,8 +143,8 @@ function buildWater() {
   const river = new THREE.Mesh(g, riverMat); river.receiveShadow = true; scene.add(river);
   // fuente de la plaza con agua que se mueve
   scene.traverse(o => { if (o.isMesh && o.material === waterMat) { o.material = new THREE.MeshLambertMaterial({ map: fountTex, transparent: true, opacity: .85, emissive: 0x0a3a5a }); } });
-  // suelo de la cueva: agua poco profunda y luminosa que se puede pisar
-  const cw = new THREE.Mesh(new THREE.CircleGeometry(CAVE.R - .3, 32), caveWaterMat);
+  // suelo de la cueva: agua poco profunda y luminosa que llega hasta la pared sin rendijas
+  const cw = new THREE.Mesh(new THREE.CircleGeometry(CAVE.R + .3, 48), caveWaterMat);
   cw.rotation.x = -Math.PI / 2; cw.position.set(0, VALLEY_Y + .1, 202); scene.add(cw);
 }
 function updWater(dt) {
@@ -268,7 +269,7 @@ function updKraken(dt) {
   else fountainKraken.position.y = .45;
 }
 let fountainHit = null;
-function setupFountain() { if (fountainHit || !townDyn) return; fountainHit = hitbox(townDyn, 6.6, 1.6, 6.6, -3, .8, 17.5, { label: () => 'Fuente de los deseos · echar una moneda al kraken', action: () => openWishFountain() }); }
+function setupFountain() { if (fountainHit || !townDyn) return; fountainHit = hitbox(townDyn, 6.0, 1.6, 6.0, -3, .8, 17.5, { label: () => 'Fuente de los deseos · echar una moneda al kraken', action: () => openWishFountain() }); }
 
 /* ---------------- enganches ---------------- */
 const _step4 = step;

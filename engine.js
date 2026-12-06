@@ -346,6 +346,15 @@ function buildCreature(f, color, opts = {}) {
       for (let i = 0; i < 7; i++) { const s = .22 - i * .02; P.snake.push(bx(root, s, s * .9, .2, i % 2 ? D : M, 0, .12, .38 - i * .17)); }
       bx(root, .16, .32, .16, M, 0, .3, .5); bx(root, .1, .28, .04, L, 0, .3, .58);
       headPos = new THREE.Vector3(0, .5, .58); tailPos = new THREE.Vector3(0, .12, -.8); bodyTop = .25; halfW = .12; break;
+    case 'fox': // G13 kitsune: esbelta y baja, pecho blanco
+      bx(root, .36, .32, .72, M, 0, .46, 0); bx(root, .26, .14, .3, ACC.white, 0, .44, .26); bx(root, .26, .06, .5, L, 0, .3, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { bx(root, .09, .32, .09, D, sx * .12, .16, sz * .26); bx(root, .1, .05, .13, 0x2a1d16, sx * .12, .02, sz * .26 + .02); });
+      headPos = new THREE.Vector3(0, .7, .42); tailPos = new THREE.Vector3(0, .54, -.34); bodyTop = .62; halfW = .18; break;
+    case 'plesio': // G10 Nessie: cuerpo plano y cuello largo
+      bx(root, .62, .34, .92, M, 0, .36, 0); bx(root, .5, .06, .72, L, 0, .18, 0);
+      bx(root, .42, .12, .32, D, 0, .57, -.12); bx(root, .3, .1, .22, D, 0, .58, .2);
+      for (let i = 0; i < 5; i++) { const w = .18 - i * .012; const nz = .36 + i * .07 + i * i * .018; bx(root, w, .24, w, M, 0, .5 + i * .2, nz); bx(root, w * .7, .24, .03, L, 0, .5 + i * .2, nz + w / 2); }
+      headPos = new THREE.Vector3(0, 1.56, .98); tailPos = new THREE.Vector3(0, .38, -.44); bodyTop = .52; halfW = .3; break;
   }
   let headTop = null;
   const headType = f.ex.includes('hydra') ? 'none' : f.head;
@@ -356,6 +365,9 @@ function buildCreature(f, color, opts = {}) {
     else if (headType === 'eagle') { bx(h, .26, .28, .28, L); bx(h, .1, .1, .16, ACC.beak, 0, -.03, .2); bx(h, .08, .07, .06, ACC.beak, 0, -.1, .26); eyes(h, .15, .05, .12); top = .14; P.mouth = grp(h, 0, -.05, .3); }
     else if (headType === 'bird') { bx(h, .25, .25, .25, M); bx(h, .09, .07, .14, ACC.beak, 0, -.02, .18); eyes(h, .14, .04, .12); top = .12; P.mouth = grp(h, 0, -.02, .26); }
     else if (headType === 'horse') { bx(h, .2, .36, .2, M, 0, -.2, -.08); bx(h, .22, .22, .4, M, 0, .04, .1); bx(h, .2, .15, .12, L, 0, -.02, .32); bx(h, .03, .03, .02, ACC.eye, -.05, .0, .385); bx(h, .03, .03, .02, ACC.eye, .05, .0, .385); eyes(h, .23, .1, .02); top = .16; P.mouth = grp(h, 0, -.05, .4); if (f.ex.includes('mane')) bx(h, .07, .42, .16, A, 0, -.08, -.2); bx(h, .06, .1, .06, M, -.07, .19, -.04); bx(h, .06, .1, .06, M, .07, .19, -.04); }
+    else if (headType === 'fox') { bx(h, .26, .24, .24, M); bx(h, .12, .1, .2, L, 0, -.05, .19); bx(h, .2, .08, .06, ACC.white, 0, -.08, .1); bx(h, .05, .04, .03, ACC.eye, 0, -.02, .3); eyes(h, .14, .04, .12, 0xffb020, .4);
+      [-1, 1].forEach(sx => { bx(h, .09, .18, .05, M, sx * .08, .19, -.03); bx(h, .05, .1, .02, A, sx * .08, .17, 0); }); top = .26; P.mouth = grp(h, 0, -.06, .3); }
+    else if (headType === 'plesio') { bx(h, .22, .18, .32, M, 0, 0, .06); bx(h, .16, .1, .16, L, 0, -.05, .22); bx(h, .03, .03, .02, ACC.eye, -.04, -.01, .31); bx(h, .03, .03, .02, ACC.eye, .04, -.01, .31); eyes(h, .17, .05, .1); top = .1; P.mouth = grp(h, 0, -.06, .3); }
     else if (headType === 'snake') { bx(h, .24, .15, .3, M); bx(h, .2, .05, .16, L, 0, -.07, .1); eyes(h, .2, .04, .08, 0xffe14a, .6); bx(h, .03, .06, .02, 0xd0302a, 0, -.1, .17); top = .08; P.mouth = grp(h, 0, -.03, .18); }
     headTop = { g: h, y: top };
   }
@@ -389,6 +401,13 @@ function buildCreature(f, color, opts = {}) {
         const n = grp(root, i * .17, base.y - .15, base.z - .1); n.rotation.z = -i * .3;
         bx(n, .12, .45, .12, M, 0, .22, 0); bx(n, .2, .17, .22, M, 0, .48, .04); bx(n, .15, .1, .14, L, 0, .45, .18);
         eyes(n, .13, .52, .15); P.heads.push(n); if (i === 0) P.mouth = grp(n, 0, .45, .26);
+      }); break;
+      case 'sevenTails': for (let i = 0; i < 7; i++) { // G13: abanico de 7 colas con la punta clara
+        const k = (i - 3) / 3, o = grp(root, tailPos.x, tailPos.y, tailPos.z); o.rotation.y = k * .95; o.rotation.x = .55 + (1 - Math.abs(k)) * .35;
+        const t = grp(o); bx(t, .1, .1, .26, M, 0, 0, -.13); bx(t, .14, .14, .2, M, 0, 0, -.33); bx(t, .12, .12, .14, A, 0, 0, -.49); P.tail.push(t);
+      } break;
+      case 'flippers': [[-1, .26], [1, .26], [-1, -.26], [1, -.26]].forEach(([sd, z]) => { // G10: aletas que reman
+        const w = grp(root, sd * halfW, .3, z); w.userData.s = sd; bx(w, .36, .04, .2, D, sd * .18, 0, 0); bx(w, .14, .04, .14, D, sd * .38, 0, -.04); P.wings.push(w);
       }); break;
       case 'mane': if (headType !== 'horse') bx(topAnchor.g, .07, .2, .3, A, 0, topAnchor.y + .05, -.1); break;
     }
@@ -630,6 +649,12 @@ const SFX = {
         noiseBurst(.22, v * .9, 3200);
         beep(190 * s, .14, 'square', v * .4, 150 * s, .04);
         break;
+      case 'kitsune':
+        beep(880 * s, .1, 'triangle', v * .8, 1320 * s); beep(1100 * s, .14, 'sine', v * .7, 700 * s, .09);
+        break;
+      case 'nessie':
+        beep(70 * s, .5, 'sine', v * 1.2, 110 * s); beep(140 * s, .4, 'triangle', v * .5, 90 * s, .2);
+        break;
       case 'hidra':
         [0, .07, .14].forEach((d, i) => beep((180 + i * 55) * s, .14, 'sawtooth', v * .65, (230 + i * 40) * s, d));
         break;
@@ -835,7 +860,7 @@ function buildSky() {
     scene.add(c); sky.clouds.push(c);
   }
 }
-const SKYC = { night: new THREE.Color(0x0b1026), dawn: new THREE.Color(0xf6a46b), day: new THREE.Color(0x8fd0ff), dusk: new THREE.Color(0xe8785a) };
+const SKYC = { night: new THREE.Color(0x04050a), dawn: new THREE.Color(0xf6a46b), day: new THREE.Color(0x8fd0ff), dusk: new THREE.Color(0xe86a48) };
 function updSky(hour, center, dt) {
   const a = (hour - 6) / 14 * Math.PI;          // 6h sale, 20h se pone
   const el = Math.sin(a);
@@ -846,7 +871,8 @@ function updSky(hour, center, dt) {
   const sm = t => t * t * (3 - 2 * t);
   const day = sm(clamp((el + .22) / .72, 0, 1));                  // transición lenta entre noche y día
   const warm = Math.max(0, 1 - Math.abs(el - .06) / .32);           // tonos dorados cerca del horizonte
-  const col = new THREE.Color().copy(SKYC.night).lerp(SKYC.day, day).lerp(hour < 13 ? SKYC.dawn : SKYC.dusk, warm * .55);
+  const col = new THREE.Color().copy(SKYC.night).lerp(SKYC.day, day).lerp(hour < 13 ? SKYC.dawn : SKYC.dusk, warm * .7);
+  scene.background.copy(col); scene.fog.color.copy(col);
   sun.intensity = .95 * day; hemi.intensity = .34 + .5 * day;
   hemi.color.copy(new THREE.Color(0x8a9ad8).lerp(new THREE.Color(0xfff1dc), day));
   sun.color.copy(new THREE.Color(0xfff0d8).lerp(new THREE.Color(0xffa860), warm));

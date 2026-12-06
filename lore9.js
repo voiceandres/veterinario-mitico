@@ -63,6 +63,20 @@ const BESTIARIO = {
     dieta: 'Ranas, peces de pantano y anguilas. Cada cabeza cree que la otra ya ha comido.',
     curio: ['Una de sus cabezas era inmortal: Heracles la enterró bajo una roca enorme.', 'Existe un animal de agua dulce llamado hidra que regenera su cuerpo y casi no envejece.', 'Hidra es la constelación más grande del cielo.'],
   },
+  kitsune: {
+    lat: 'Vulpes septicauda',
+    origen: 'Japón. En el folclore, el zorro que vive cien años gana una cola nueva y poderes nuevos; la de nueve colas es casi una diosa. Muchas sirven a Inari, la diosa del arroz, y guardan sus santuarios.',
+    habitat: 'Bosques al pie de la montaña, santuarios y campos de arroz. En el pueblo duerme enroscada al lado de la chimenea, envuelta en sus colas como en una manta.',
+    dieta: 'Omnívora. Le chifla el tofu frito (en Japón el «kitsune udon» lleva su nombre por eso), las bayas y algún ratón despistado.',
+    curio: ['Enciende el «kitsunebi», el fuego del zorro: bolitas de luz azulada que flotan de noche.', 'Se dice que puede tomar forma humana, pero la delata la sombra o el reflejo en el agua.', 'Esta tiene siete colas: le quedan dos para la sabiduría completa. Paciencia.'],
+  },
+  nessie: {
+    lat: 'Plesiosaurus nessiensis',
+    origen: 'El lago Ness, en Escocia. Ya en el siglo VI se cuenta que san Columba espantó a una bestia del río Ness. La foto más famosa, la «foto del cirujano» de 1934, resultó ser un juguete con cuello de madera.',
+    habitat: 'Lagos profundos, fríos y oscuros, y los ríos que los conectan. Aquí ha encontrado un río tranquilo y no tiene prisa por volver.',
+    dieta: 'Salmones, anguilas y, si se descuida el panadero, las migas que tiran los niños al río.',
+    curio: ['Solo se deja ver de lejos y siempre sale borrosa. Nadie sabe si es timidez o coquetería.', 'Tiene el cuello tan largo que a veces se le tuerce de tanto asomarse.', 'Se parece mucho a un plesiosaurio, un reptil marino que desapareció hace 66 millones de años. O eso nos han dicho.'],
+  },
 };
 
 /* ---------------- ilustración grande ---------------- */

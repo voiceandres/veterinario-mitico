@@ -194,17 +194,18 @@ function stallBooth(st, dyn, L, d) {
     for (let i = 0; i < 7; i++) bx(g, .24, .24, .24, d.id === 'herreria' ? pick([0x8a8a92, 0x6a6a72, 0xb0b0b8]) : d.id === 'panaderia' ? pick([0xc8883a, 0xd8a860, 0xb87830]) : d.id === 'rarezas' ? pick([0xc07aff, 0x6aff9a, 0xffd23a]) : pick([0x6a9a5a, 0x8aba5a, 0xc8d870]), -1.1 + (i % 4) * .7, 1.17, -.2 + Math.floor(i / 4) * .4);
     bx(g, 2.8, .05, .04, 0x3a2414, 0, 2.15, .6);
   }
-  const wpos = new THREE.Vector3(Math.sin(d.ry) * (d.board ? .6 : .9), 0, Math.cos(d.ry) * (d.board ? .6 : .9)).add(new THREE.Vector3(d.x, 0, d.z));
+  const odd = Math.abs(Math.sin(d.ry)) > .5;
   const sgn = signMesh(dyn, d.n, 1.8, .35, 0, 0, 0, 0, { size: 44, w: 384, h: 72, bg: '#f4ecd8', border: '#3a2614' });
   sgn.position.set(d.x + Math.sin(d.ry) * .7, d.board ? 2.9 : 2.35, d.z + Math.cos(d.ry) * .7); sgn.rotation.y = d.ry;
-  colBox(L, d.x, d.z, Math.abs(Math.sin(d.ry)) > .5 ? 1.4 : 3.1, Math.abs(Math.sin(d.ry)) > .5 ? 3.1 : 1.4);
+  const bw = odd ? 1.4 : 3.1, bd = odd ? 3.1 : 1.4;
+  colBox(L, d.x, d.z, bw, bd);
   // vendedor detrás del puesto
   if (!d.board) {
     const v = makePerson({ shirt: d.sp, hatStyle: d.id === 'herreria' ? -1 : undefined });
     v.position.set(d.x - Math.sin(d.ry) * 1.1, 0, d.z - Math.cos(d.ry) * 1.1); v.rotation.y = d.ry; dyn.add(v);
     STALL_NPCS.push({ p: v, d });
   }
-  hitbox(dyn, 3, 2.4, 2, wpos.x, 1.2, wpos.z, { label: () => `${d.n.charAt(0) + d.n.slice(1).toLowerCase()} · ${d.vendor}`, action: () => openStall(d.id) });
+  hitbox(dyn, bw, 2.6, bd, d.x, 1.3, d.z, { label: () => `${d.n.charAt(0) + d.n.slice(1).toLowerCase()} · ${d.vendor}`, action: () => openStall(d.id) });
 }
 function lampPostAt(st, dyn, L, x, z, y) {
   bx(st, .16, 3.6, .16, 0x3a2a1c, x, y + 1.6, z); bx(st, .5, .4, .5, tmat('ashlar', 1), x, y, z);
@@ -226,7 +227,7 @@ function buildStalls(st, dyn, L) {
   bx(st, 1.1, .8, 1.1, tmat('ashlar', 1), cx + 2.4, .4, cz + 2.0); colBox(L, cx + 2.6, cz + 3.4, 3.3, 1.2);
   const sg = signMesh(st, 'CARPINTERÍA Y CANTERÍA', 4.2, .55, cx, 3.65, cz + 2.04, 0, { size: 40, w: 512, h: 72, bg: '#e9a23b' });
   const v = makePerson({ shirt: 0x6b4428, hatStyle: 1 }); v.position.set(cx - 1.8, 0, cz + 2.2); dyn.add(v); STALL_NPCS.push({ p: v, d: { id: 'carpinteria' } });
-  hitbox(dyn, 4, 2.4, 2.4, cx - 1.8, 1.2, cz + 3.6, { label: () => 'Carpintería · Lope · ampliar la clínica', action: () => openStall('carpinteria') });
+  hitbox(dyn, 3.1, 2.6, 1.1, cx - 1.8, 1.3, cz + 3.2, { label: () => 'Carpintería · Lope · ampliar la clínica', action: () => openStall('carpinteria') });
 }
 
 /* ---------- PUEBLO, VALLE, COCHE Y ÁNGEL ---------- */
@@ -265,7 +266,7 @@ function buildTown() {
   colBox(L, 10, 11, 3.2, 1.4);
   signMesh(st, 'FRUTAS DEL VALLE', 2.6, .45, 10, 2.25, 11.62, 0, { size: 40, bg: '#f4ecd8' });
   // árboles y bancos en la plaza
-  [[-17, 9], [-17, 26], [11, 26], [-10, 27], [4, 27]].forEach(([x, z]) => tree(st, L, x, z, 1.1));
+  [[-17, 9], [-17, 26], [13, 30], [-10, 27], [4, 27]].forEach(([x, z]) => tree(st, L, x, z, 1.1));
   bench(st, L, -3, 12.2, 0); bench(st, L, -3, 22.8, Math.PI); bench(st, L, -9, 17.5, Math.PI / 2); bench(st, L, 3, 17.5, -Math.PI / 2);
   buildStalls(st, townDyn, L);
   // farolas
@@ -378,20 +379,67 @@ function buildTown() {
 }
 /* ---------- cueva del santuario ---------- */
 const CAVE = { R: 15.5, mouth: 202 - 15.2, door: 6.4 };
+// Caverna abovedada cerrada (pared vertical 0..6.2m + cúpula 6.2..12.5m) con hueco exacto de puerta (2*hw × hh).
+function caveDomeGeo(r, sy = 1, hw = 3.2, hh = 5.6) {
+  const wallH = 6.2 / sy, domeH = 6.3 / sy, doorH = hh / sy;
+  const aDoor = Math.asin(Math.min(.95, hw / r));
+  const angs = [-Math.PI];
+  for (let i = 1; i < 72; i++) {
+    const a = -Math.PI + i / 72 * Math.PI * 2;
+    if (Math.abs(Math.abs(a) - aDoor) > .02) angs.push(a);
+  }
+  angs.push(-aDoor, aDoor, Math.PI);
+  angs.sort((a, b) => a - b);
+  const pos = [], uv = [];
+  const pushTri = (a, b, c) => {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    uv.push(a[0] * .08, a[1] * .08, b[0] * .08, b[1] * .08, c[0] * .08, c[1] * .08);
+  };
+  const yWall = [0, 1.5 / sy, 3.0 / sy, 4.4 / sy, doorH, wallH];
+  for (let i = 0; i < angs.length - 1; i++) {
+    const a0 = angs[i], a1 = angs[i + 1], am = (a0 + a1) * .5;
+    const inDoor = Math.abs(am) < aDoor - 1e-4;
+    const s0 = Math.sin(a0), c0 = Math.cos(a0), s1 = Math.sin(a1), c1 = Math.cos(a1);
+    for (let j = 0; j < yWall.length - 1; j++) {
+      const y0 = yWall[j], y1 = yWall[j + 1];
+      if (inDoor && y1 <= doorH + 1e-4) continue;
+      const p00 = [r * s0, y0, -r * c0], p01 = [r * s0, y1, -r * c0];
+      const p11 = [r * s1, y1, -r * c1], p10 = [r * s1, y0, -r * c1];
+      pushTri(p00, p01, p11); pushTri(p00, p11, p10);
+    }
+    const rings = 12;
+    for (let j = 0; j < rings; j++) {
+      const ph0 = j / rings * (Math.PI / 2), ph1 = (j + 1) / rings * (Math.PI / 2);
+      const r0 = r * Math.cos(ph0), y0 = wallH + domeH * Math.sin(ph0);
+      const r1 = j + 1 === rings ? 0 : r * Math.cos(ph1), y1 = wallH + domeH * Math.sin(ph1);
+      const p00 = [r0 * s0, y0, -r0 * c0], p10 = [r0 * s1, y0, -r0 * c1];
+      if (r1 === 0) {
+        pushTri(p00, [0, y1, 0], p10);
+      } else {
+        const p01 = [r1 * s0, y1, -r1 * c0], p11 = [r1 * s1, y1, -r1 * c1];
+        pushTri(p00, p01, p11); pushTri(p00, p11, p10);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
 function buildCave(st, L, sy, sz) {
-  const gap = 28 * Math.PI / 180;
-  // cúpula de roca abierta por el norte (hacia el camino)
-  const geo = new THREE.SphereGeometry(CAVE.R + .8, 16, 7, 1.5 * Math.PI + gap / 2, 2 * Math.PI - gap, 0, Math.PI / 2);
-  const dome = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x6e665c, flatShading: true, side: THREE.DoubleSide }));
-  dome.scale.y = .72; dome.position.set(0, sy - .2, sz); dome.castShadow = false; dome.receiveShadow = false; dome.userData.keep = true; townDyn.add(dome);
-  // dintel de rocas sobre la entrada
-  for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4 + k * .3, 0), mat(pick([0x6e665c, 0x7a7368, 0x5e574e]))); r.position.set(-3 + k * 1.5, sy + 6 + (k % 2) * .8, CAVE.mouth - .4); r.scale.y = .8; r.castShadow = true; st.add(r); }
-  // rocas por fuera para que parezca una colina
-  for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < .35) continue; rock(st, Math.cos(a) * (CAVE.R + 2.5), sz + Math.sin(a) * (CAVE.R + 2.5), srnd(1.8, 3.2), sy - .3); }
-  // marco de la boca
-  bx(st, 1.6, 6.2, 1.6, tmat('ashlar', .5), -CAVE.door / 2 - .8, sy + 3.1, CAVE.mouth); bx(st, 1.6, 6.2, 1.6, tmat('ashlar', .5), CAVE.door / 2 + .8, sy + 3.1, CAVE.mouth);
-  bx(st, CAVE.door + 3.2, 1.2, 1.6, tmat('ashlar', .5), 0, sy + 6.2, CAVE.mouth);
-  colBox(L, -CAVE.door / 2 - .8, CAVE.mouth, 1.6, 1.6); colBox(L, CAVE.door / 2 + .8, CAVE.mouth, 1.6, 1.6);
+  // cúpula exterior de roca (FrontSide para no tapar el cosmos interior y cerrar todo hueco)
+  const geo = caveDomeGeo(CAVE.R + .8, 1, CAVE.door / 2, 5.6);
+  const dome = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x6e665c, flatShading: true, side: THREE.FrontSide }));
+  dome.position.set(0, sy - .2, sz); dome.castShadow = false; dome.receiveShadow = false; dome.userData.keep = true; townDyn.add(dome);
+  // dintel de rocas sobre la entrada (justo encima del portal)
+  for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + k * .25, 0), mat(pick([0x6e665c, 0x7a7368, 0x5e574e]))); r.position.set(-3 + k * 1.5, sy + 7.1 + (k % 2) * .6, CAVE.mouth - 2.6); /* por fuera: no cruzan la pared interior */ r.scale.y = .8; r.castShadow = true; st.add(r); }
+  // rocas por fuera para que parezca una colina (lejos del interior para no atravesar la pared)
+  for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < .38) continue; rock(st, Math.cos(a) * (CAVE.R + 4.0), sz + Math.sin(a) * (CAVE.R + 4.0), srnd(1.8, 3.0), sy - .3); }
+  // marco profundo de la boca: sella por completo los bordes entre pared exterior e interior
+  bx(st, 1.8, 6.6, 2.6, tmat('ashlar', .5), -CAVE.door / 2 - .9, sy + 3.2, CAVE.mouth); bx(st, 1.8, 6.6, 2.6, tmat('ashlar', .5), CAVE.door / 2 + .9, sy + 3.2, CAVE.mouth);
+  bx(st, CAVE.door + 3.6, 1.4, 2.6, tmat('ashlar', .5), 0, sy + 6.1, CAVE.mouth);
+  colBox(L, -CAVE.door / 2 - .9, CAVE.mouth, 1.8, 2.6); colBox(L, CAVE.door / 2 + .9, CAVE.mouth, 1.8, 2.6);
   // paredes de colisión alrededor (menos la entrada)
   for (let k = 0; k < 36; k++) {
     const a = k / 36 * Math.PI * 2, px = Math.cos(a) * CAVE.R, pz = sz + Math.sin(a) * CAVE.R;

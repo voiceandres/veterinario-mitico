@@ -251,7 +251,7 @@ function stallItems(id) {
   const it = [];
   const buy = (n, d, c, f, dis) => it.push({ n, d, c, f, dis });
   if (id === 'herbolaria') {
-    Object.entries(REMEDIOS).forEach(([k, r]) => buy(`${r.i} ${r.n} ×3`, r.h, Math.round(r.p * 3 * .75), () => { S.stock[k] = (S.stock[k] || 0) + 3; }));
+    Object.entries(REMEDIOS).forEach(([k, r]) => buy(`${r.i} ${r.n} ×3`, r.h, Math.round(r.p * 3 * .75), () => { S.stock[k] = (S.stock[k] || 0) + 3; }, typeof stockMax === 'function' && (S.stock[k] || 0) + 3 > stockMax() && 'No cabe en la estantería'));
     buy('🪻 Saquito de lavanda', 'Para la sala de espera: hoy los clientes aguantan un 25% más.', 30, () => { S.today.lavanda = true; }, S.today.lavanda && 'Ya puesta hoy');
   } else if (id === 'panaderia') {
     buy('🍯 Bollo de miel', 'Corres un 35% más durante 60 s.', 3, () => { player.boost = 60; });
@@ -264,7 +264,7 @@ function stallItems(id) {
     buy('⛓️ Rejas forjadas', 'Amplía la hospitalización: +1 jaula al momento, sin esperar a mañana.', 320 + S.up.jaulas * 200, () => { S.up.jaulas++; rebuildBuildings(); }, (!hasHosp && 'Necesitas una sala de hospitalización') || (S.up.jaulas >= 3 && 'Jaulas al máximo'));
     buy('🔩 Instrumental forjado', 'Sube un nivel el instrumental del quirófano al momento.', 700 + S.up.instrumental * 500, () => { S.up.instrumental++; rebuildBuildings(); }, (!roomsOf('quirofano').length && 'Necesitas un quirófano') || (S.up.instrumental >= 3 && 'Al máximo'));
   } else if (id === 'rarezas') {
-    buy('🧬 Muestra de ADN rara', 'Una muestra al azar de color dorado, ónix o albino.', 90, () => { const sp = pick(SP_IDS), v = pick(['dorado', 'onix', 'albino']); const k = sp + '|' + v; S.samples[k] = (S.samples[k] || 0) + 1; toast(`🧬 ${ESPECIES[sp].n} ${VAR[v].n}`); });
+    buy('🧬 Muestra de ADN rara', 'Una muestra al azar: dorado, ónix, albino o, con suerte, una gema (cuarzo rosa, rubí o amatista).', 90, () => { const sp = pick(SP_IDS), v = Math.random() < .2 ? pick(['cuarzo', 'rubi', 'amatista']) : pick(['dorado', 'onix', 'albino']); const k = sp + '|' + v; S.samples[k] = (S.samples[k] || 0) + 1; toast(`🧬 ${ESPECIES[sp].n} ${VAR[v].n}`); });
     buy('🔥 Muestra de fénix', 'Muestra de fénix común. Dicen que hay quien busca uno dorado...', 140, () => { const k = 'fenix|comun'; S.samples[k] = (S.samples[k] || 0) + 1; });
     buy('🕯️ Incienso de eclosión', 'Los huevos que estén incubando tardan la mitad.', 120, () => { const now = Date.now(); S.eggs.forEach(e => { e.end = now + Math.max(0, e.end - now) / 2; }); }, !S.eggs.length && 'No hay huevos incubando');
     buy('🗺️ Mapa del valle', 'Un mapa viejo con anotaciones a mano.', 40, () => { ANGEL_PISTAS.slice(0, 3).forEach(addClue); }, ANGEL_PISTAS.slice(0, 3).every(c => S.clues.includes(c)) && 'Ya lo tienes');

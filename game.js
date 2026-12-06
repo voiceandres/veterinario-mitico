@@ -841,7 +841,7 @@ function logHist(p, res, pay) {
   S.hist = S.hist.slice(0, 80); S.st.served++;
 }
 function checkPopUnlocks() {
-  [15, 30, 50].forEach(th => {
+  [15, 30, 40, 50, 70].forEach(th => {
     if (S.pop >= th && S.popMsg < th) {
       S.popMsg = th;
       toast(`🌟 ¡Tu fama crece! Ahora vienen <b>${SP_IDS.filter(s => ESPECIES[s].pop === th).map(s => ESPECIES[s].n).join(' y ')}</b>.`, 'good');
