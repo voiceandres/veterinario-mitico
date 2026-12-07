@@ -98,17 +98,18 @@ riddleCard = function () {
     <p class="small">Acertijo ${a.stage + 1} de ${RIT.rounds}${a.miss ? ' · <b style="color:#ff8a6a">ÚLTIMA OPORTUNIDAD</b>' : ''}</p>
     <h3 style="margin:.2em 0">${R.t}</h3>
     <p class="lorep"><i>«${R.x}»</i></p>
-    <p class="small">Plazo para entregar las ${RIT.rounds}: hasta el final del día ${a.deadline} (${left <= 0 ? 'hoy es el último día' : left === 1 ? 'queda 1 día' : `quedan ${left} días`}). Llévasela a Vaelion o al círculo de runas, de una en una. ${tries === 1 ? 'Ya fallaste una vez: si vuelves a fallar, se acabó.' : 'Tienes un error de margen en todo el ritual.'}</p></div>`;
+    <p class="small">Plazo para entregar las ${RIT.rounds}: hasta el final del día ${a.deadline} (${left <= 0 ? 'hoy es el último día' : left === 1 ? 'queda 1 día' : `quedan ${left} días`}). Llévasela a Vaelion o al círculo de runas, de una en una. ${tries === 1 ? 'Ya fallaste una vez: si vuelves a fallar, pierdes el ritual.' : 'Tienes un error de margen en todo el ritual.'}</p></div>`;
 };
 challengeAngel = function () {
   ensure13();
   const r = S.rit;
   if (S.ended) return;
   if (r.act) { openDeliver('angel'); return; }
+  if (r.next && S.day < r.next) { angelBox(`¿OTRA VEZ TÚ? AÚN HUELES A DERROTA.<br>VUELVE CUANDO EL SOL HAYA DADO SUS VUELTAS.`, `<p class="small">Podrás volver a desafiarle el día ${r.next}.</p><div class="row"><button id="rOk">Marcharte</button></div>`); $('#rOk').onclick = () => closeModal(true); return; }
   if (S.g17 !== 'done' || S.created < RIT.minCreated) { closeModal(true); expel('INSOLENTE. AÚN NO HAS TEJIDO LO SUFICIENTE PARA MIRARME A LOS OJOS.'); addStress(10); return; }
   if (S.pop < RIT.fama) { angelBox(`¿QUIÉN ERES TÚ? EN TU PROPIO PUEBLO APENAS SE PRONUNCIA TU NOMBRE. VUELVE CUANDO PESE MÁS.`, `<p class="small">Necesitas al menos ${RIT.fama} ⭐ de fama.</p>`); return; }
-  angelBox(`¿ME RETAS, CRIATURA DE BARRO? BIEN.<br>EL RITUAL DE LAS RUNAS: TE DIRÉ ${RIT.rounds} ENIGMAS, UNO TRAS OTRO. CADA UNO ESCONDE UNA BESTIA QUE TÚ DEBES TEJER: DOS SANGRES Y UN COLOR. TRÁEMELAS DE UNA EN UNA ANTES DE QUE EL SOL DÉ ${RIT.total} VUELTAS.<br>SI ME TRAES LA EQUIVOCADA, TE CONCEDERÉ UN ÚNICO ERROR EN TODO EL RITUAL. EL SEGUNDO... O EL SOL... SELLARÁN TU DESTINO.`,
-    `<p class="small">Ganes o pierdas, la historia termina: si fallas dos veces o se acaba el plazo, Vaelion lo deshará todo por ira.</p>
+  angelBox(`¿ME RETAS, CRIATURA DE BARRO? BIEN.<br>EL RITUAL DE LAS RUNAS: TE DIRÉ ${RIT.rounds} ENIGMAS, UNO TRAS OTRO. CADA UNO ESCONDE UNA BESTIA QUE TÚ DEBES TEJER: DOS SANGRES Y UN COLOR. TRÁEMELAS DE UNA EN UNA ANTES DE QUE EL SOL DÉ ${RIT.total} VUELTAS.<br>SI ME TRAES LA EQUIVOCADA, TE CONCEDERÉ UN ÚNICO ERROR EN TODO EL RITUAL. EL SEGUNDO... O EL SOL... Y CERRARÉ MIS HILOS PARA TI.`,
+    `<p class="small">Si fallas dos veces o se acaba el plazo, pierdes el ritual: el mundo sigue igual, pero durante ${RIT.cooldown} días tu laboratorio solo podrá tejer 1 criatura al día (y con menos mutaciones). Luego podrás volver a retarle. Si ganas, la historia termina.</p>
      <div class="row"><button id="rYes">✊ Acepto el ritual</button><button id="rNo" class="sec">Todavía no</button></div>`);
   $('#rNo').onclick = () => closeModal(true);
   $('#rYes').onclick = () => {
@@ -136,7 +137,7 @@ function openDeliver(src) {
   $('#mbox').querySelectorAll('[data-rit]').forEach(b => b.onclick = () => {
     const c = S.creations.find(x => x.id == b.dataset.rit); if (!c) return;
     const last = (S.rit.act.miss || 0) + 1 >= RIT.tries;
-    openModal(`<h2>¿Entregar a ${c.pet}?</h2><p>${last ? 'Es tu <b>última oportunidad</b>: si no es la criatura del enigma, <b>todo termina</b>.' : 'Si no es la criatura del enigma, Vaelion te la devolverá, pero gastarás <b>tu único error</b> del ritual.'} Si lo es, se la queda.</p>
+    openModal(`<h2>¿Entregar a ${c.pet}?</h2><p>${last ? 'Es tu <b>última oportunidad</b>: si no es la criatura del enigma, <b>pierdes el ritual</b>.' : 'Si no es la criatura del enigma, Vaelion te la devolverá, pero gastarás <b>tu único error</b> del ritual.'} Si lo es, se la queda.</p>
       <div class="row"><button id="rGo">Entregarla</button><button id="rBack" class="sec">Pensarlo mejor</button></div>`);
     $('#rBack').onclick = () => openDeliver(src);
     $('#rGo').onclick = () => offerToCircle(c);
@@ -159,6 +160,7 @@ offerToCircle = function (c) {
     $('#rOk').onclick = () => closeModal(true);
     return;
   }
+  (a.given = a.given || []).push(c);             // por si luego vuelves al día anterior (lore15)
   S.creations.splice(S.creations.indexOf(c), 1); refreshLabVisuals();
   SFX.zap(); SFX.creature(c.sp, 'happy'); burst(at, [0xffd66b, 0xffffff, 0x9ef0ff], 70, { e: 1 });
   shakeT = 1.5; shakeA = .1; rumble(.5);
@@ -180,22 +182,25 @@ const _talkAngel14 = talkAngel;
 talkAngel = function () { _talkAngel14(); addDeliverBtn(); };
 new MutationObserver(() => { if (S && mode === 'play') addDeliverBtn(); }).observe(document.body, { childList: true, subtree: true });
 
-/* ---------------- 3b) derrota: el mundo se deshace por ira (mismo mundo apagado que al ganar) + volcán ---------------- */
+/* ---------------- 3b) derrota (7-12, 2.º ajuste): el mundo NO cambia; el laboratorio queda limitado y puedes volver a retarle ---------------- */
+RIT.labLimit = 1;   // criaturas al día mientras dura el castigo
 ritualLose = function (why) {
   const r = S.rit;
-  r.act = null; r.losses++; save();
-  SFX.angry(); flashWhite(); shakeT = 4; shakeA = .2; rumble(1.1); later(() => rumble(.8), 1600);
-  angelBox(`${why}<br>HAS FALLADO, CRIATURA DE BARRO.<br>SI NO SABES NOMBRAR LO QUE TEJO, NO MERECES NADA DE LO QUE TEJÍ.<br>LO DESHAGO TODO. A ELLAS. A MÍ. Y QUE ARDA LA MONTAÑA.`,
-    '<div class="row"><button id="rEnd">...</button></div>');
-  $('#rEnd').onclick = () => {
-    closeModal(true);
-    shakeT = 7; shakeA = .24; rumble(1.3); later(() => rumble(1), 2000);
-    flashWhite(); SFX.zap();
-    later(() => { S.ended = 'ira'; save(); applyEndWorld(true); flashWhite(); }, 1800);
-    later(() => endScreen(), 9000);
-  };
-  addClue(`Perdiste el ritual de las runas el día ${S.day}.`);
+  if (r.act && r.act.given) { r.act.given.forEach(c => S.creations.push(c)); refreshLabVisuals(); }   // te devuelve las que ya entregaste
+  r.act = null; r.losses++; r.curse = Math.min(RIT.curseMax, r.curse + 1); r.next = S.day + RIT.cooldown; r.limitTo = r.next - 1;
+  addStress(5); save();
+  SFX.angry(); flashWhite(); shakeT = 2; shakeA = .14; rumble(.7);
+  angelBox(`${why}<br>HAS FALLADO, CRIATURA DE BARRO. NO MERECES MI IRA... SOLO MI DESPRECIO.<br>CIERRO MIS HILOS PARA TI: TU TELAR TEJERÁ MENOS ABERRACIONES, Y MÁS PARECIDAS A LO QUE YA EXISTE.<br>VUELVE DENTRO DE ${RIT.cooldown} DÍAS, SI TE QUEDA ORGULLO.`,
+    `<p class="small">Has perdido el ritual. El mundo sigue igual, pero hasta el día ${r.limitTo} incluido tu laboratorio solo puede crear ${RIT.labLimit} criatura al día, y tus fusiones y cruces tienen −${Math.round(r.curse * 3.5)} % de mutaciones. Las criaturas que ya le habías entregado vuelven contigo. Podrás retarle otra vez desde el día ${r.next}.</p><div class="row"><button id="rOk">Marcharte</button></div>`);
+  $('#rOk').onclick = () => closeModal(true);
+  addClue(`Perdiste el ritual de las runas el día ${S.day}. Hasta el día ${r.limitTo}, solo 1 criatura al día en el laboratorio. Podrás retarle de nuevo el día ${r.next}.`);
 };
+const labLimited = () => S.rit && S.rit.limitTo && S.day <= S.rit.limitTo && (S.today.tej || 0) >= RIT.labLimit;
+const _fuse14 = fuse, _breed14 = breed, _placeEggR = placeEgg;
+const limitMsg = () => toast(`🔱 La maldición de Vaelion: hoy ya has tejido ${RIT.labLimit} criatura. Hasta el día ${S.rit.limitTo}, solo ${RIT.labLimit} al día.`, 'bad');
+fuse = function () { ensure13(); if (labLimited()) { limitMsg(); return; } return _fuse14.apply(this, arguments); };
+breed = function () { ensure13(); if (labLimited()) { limitMsg(); return; } return _breed14.apply(this, arguments); };
+placeEgg = function (res) { const r = _placeEggR.apply(this, arguments); if (S && S.today) S.today.tej = (S.today.tej || 0) + 1; return r; };
 endScreen = function () {
   const st = S.st || {}, lose = S.ended === 'ira';
   openModal(`<h2>🌋 FIN · ${lose ? 'La ira del telar' : 'El telar vacío'}</h2>

@@ -191,7 +191,7 @@ function updRainbow(t) { RB.forEach((m, i) => m.color.setHSL((t * .15 + i * .12)
 // cartel con texto nítido
 function signTex(text, o = {}) {
   const w = o.w || 512, h = o.h || 96;
-  return canvasTex(w, h, (x) => {
+  const t = canvasTex(w, h, (x) => {
     x.fillStyle = o.border || '#3a2614'; x.fillRect(0, 0, w, h);
     x.fillStyle = o.bg || '#e9a23b'; x.fillRect(6, 6, w - 12, h - 12);
     x.fillStyle = o.fg || '#2a1a10';
@@ -200,14 +200,23 @@ function signTex(text, o = {}) {
     const lines = String(text).split('\n');
     lines.forEach((l, i) => x.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (o.size || h * .5) * 1.1));
   }, false);
+  return sharpSign(t);
+}
+// G2: los carteles se veían como ruido de lejos (Nearest sin mipmaps). Mipmaps + anisotropía; de cerca siguen pixelados
+function sharpSign(t) {
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t;
 }
 function signMesh(parent, text, w, h, x, y, z, ry = 0, o = {}) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: signTex(text, o), emissive: o.glow ? 0xffffff : 0, emissiveIntensity: o.glow || 0 }));
   if (o.glow) m.material.emissiveMap = m.material.map;
   m.material.polygonOffset = true; m.material.polygonOffsetFactor = -3; m.material.polygonOffsetUnits = -3;
+  // G2: dorso de madera para que el cartel no desaparezca al verlo por detrás
+  const b = new THREE.Mesh(m.geometry, SIGN_BACK); b.rotation.y = Math.PI; b.position.z = -.005; m.add(b);
   m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
 }
-function picTex(w, h, draw) { return canvasTex(w, h, draw, false); }
+const SIGN_BACK = new THREE.MeshLambertMaterial({ color: 0x5a3820 });
+function picTex(w, h, draw) { return sharpSign(canvasTex(w, h, draw, false)); }
 function picMesh(parent, tex, w, h, x, y, z, ry = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
