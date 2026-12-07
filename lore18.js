@@ -17,6 +17,9 @@ const MILL = { x: -36, z: 79, w: 6, d: 6, H: 9 };
 const PLOTS = [{ x: -94, z: 90.5, crop: 'col' }, { x: -83, z: 90.5, crop: 'zanahoria' }, { x: -72, z: 90.5, crop: 'trigo' }];
 const PLOT_W = 7, PLOT_D = 6;
 const HEN_PEN = { x: -50, z: 91, w: 9, d: 6 };
+// 8-12: sitio del ordeño, DENTRO del corral (se entra por la portilla del este): Remedios en el taburete y el qilin al lado, de costado
+const MILK18 = { fx: -111.7, qx: -113.1, z: 90.2 };
+let milkPail18 = null;
 const QILIN_PEN = { x: -114, z: 89, w: 10, d: 8 };
 const STALLS18 = [
   { id: 'huerta', x: -90, z: 97.6, n: 'HUERTA DE FERMÍN', bg: '#cfe0a0', vendor: 'Rosario', awn: 0x5a8a3a },
@@ -25,6 +28,18 @@ const STALLS18 = [
 ];
 // edificios a los que se entra: suelo plano y «a cubierto» para la lluvia
 const FARM_BLD = [];   // { x1, x2, z1, z2, fy }
+
+// 8-12: el terreno del pueblo campesino tenía baches de ±2 m y casi todo flotaba o se hundía.
+// Se aplana (explanada a la altura del valle) con una transición suave de 9 m alrededor.
+const FARM_FLAT_Y = VALLEY_Y, FARM_FLAT_M = 9;
+const _terrainH18 = terrainH;
+terrainH = function (x, z) {
+  const h = _terrainH18(x, z);
+  if (z < SHELF_S + 20) return h;
+  const Z = FARM_ZONE, dx = Math.max(Z.x1 - x, 0, x - Z.x2), dz = Math.max(Z.z1 - z, 0, z - Z.z2), dd = Math.hypot(dx, dz);
+  if (dd >= FARM_FLAT_M) return h;
+  return lerp(h, FARM_FLAT_Y, 1 - ease(dd / FARM_FLAT_M));
+};
 
 function ensure18() {
   if (!S) return;
@@ -35,7 +50,7 @@ function ensure18() {
 /* ---------------- piezas ---------------- */
 function plinthY(x, z, w, d) { let m = -1e9; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) m = Math.max(m, meshH(x + a * w / 2, z + b * d / 2)); return m; }
 // valla de postes y dos travesaños (con colisión); gap = hueco centrado en el lado sur (+z)
-function fence18(g, cx, cz, w, d, y, gap = 0) {
+function fence18(g, cx, cz, w, d, y, gap = 0, gapE = 0, gapEz = cz) {
   const post = 0x6b4428, rail = 0x8a5a32;
   const side = (x1, z1, x2, z2) => {
     const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(L / 1.6));
@@ -46,9 +61,24 @@ function fence18(g, cx, cz, w, d, y, gap = 0) {
     return r1;
   };
   const x1 = cx - w / 2, x2 = cx + w / 2, z1 = cz - d / 2, z2 = cz + d / 2;
-  side(x1, z1, x2, z1); side(x1, z1, x1, z2); side(x2, z1, x2, z2);
+  side(x1, z1, x2, z1); side(x1, z1, x1, z2);
+  if (gapE) {
+    side(x2, z1, x2, gapEz - gapE / 2); side(x2, gapEz + gapE / 2, x2, z2);
+    // portilla abierta hacia dentro y sus dos postes gordos
+    [-1, 1].forEach(s => bx(g, .2, 1.4, .2, post, x2, y + .7, gapEz + s * gapE / 2));
+    const gt = grp(g, x2, y, gapEz - gapE / 2); gt.rotation.y = -1.25;
+    [.5, .95].forEach(h => bx(gt, .08, .1, gapE - .1, rail, 0, h, (gapE - .1) / 2));
+    [.1, gapE / 2, gapE - .2].forEach(t => bx(gt, .1, 1, .1, rail, 0, .5, t));
+  } else side(x2, z1, x2, z2);
   if (gap) { side(x1, z2, cx - gap / 2, z2); side(cx + gap / 2, z2, x2, z2); }
   else side(x1, z2, x2, z2);
+}
+// 8-12: cartel de corral en dos postes, delante de la valla (antes flotaba encima de ella)
+function penSign18(g, text, x, y, z) {
+  [-1, 1].forEach(s => { bx(g, .14, 2.05, .14, 0x5a3820, x + s * 1.05, y + 1.02, z); colBox(COL.town, x + s * 1.05, z, .3, .3); });
+  bx(g, 2.3, .66, .1, 0x6b4428, x, y + 1.6, z - .02);                    // tabla de fondo con marco
+  bx(g, 2.5, .1, .3, 0x5a3820, x, y + 2.02, z);                           // tejadillo
+  signMesh(g, text, 2.05, .46, x, y + 1.6, z + .045, 0, { size: 30, bg: '#e8d3a0' });
 }
 // casa o molino hueco: paredes con colisión y puerta en el lado sur (+z)
 function hollow18(ext, int, b, wallM, H, door = 1.5) {
@@ -63,6 +93,36 @@ function hollow18(ext, int, b, wallM, H, door = 1.5) {
   bx(ext, door + .3, .2, .4, 0x5a3820, x, y + 2.35, z + d / 2 - t / 2);
   bx(ext, w + .4, .5, d + .4, tmat('stone', .5), x, y - .2, z);                                      // zócalo que tapa la pendiente
   FARM_BLD.push({ x1: x - w / 2 + .2, x2: x + w / 2 - .2, z1: z - d / 2 + .2, z2: z + d / 2 - .05, fy: y + .14 });
+  b.doorW = door; b.doorZ = z + d / 2 - t / 2;
+}
+// 8-12: puerta de choza (tablones con travesaños y riostra en Z, bisagras de hierro y tirador de cuerda).
+// Bisagra en el lado oeste; se abre hacia dentro sola cuando te acercas tú o un campesino.
+const DOORS18 = [];
+function hutDoor18(b) {
+  const W = b.doorW - .08, Hh = 2.22, y = b.fy + .14, hx = b.x - b.doorW / 2 + .04;
+  const piv = grp(farmDyn, hx, y, b.doorZ);
+  const n = 5;
+  for (let i = 0; i < n; i++) bx(piv, W / n - .015, Hh - (i % 2) * .06, .08, [0x7a5232, 0x6b4428, 0x845a36][i % 3], W / n * (i + .5), Hh / 2, 0);
+  [.35, Hh - .35].forEach(h => bx(piv, W - .1, .14, .06, 0x5a3820, W / 2, h, -.07));                        // travesaños por dentro
+  const br = bx(piv, .12, Math.hypot(W - .3, Hh - .7), .05, 0x5a3820, W / 2, Hh / 2, -.08); br.rotation.z = Math.atan2(W - .3, Hh - .7);
+  [.35, Hh - .35].forEach(h => bx(piv, .5, .07, .1, 0x2a2a2e, .25, h, .02));                                // bisagras
+  bx(piv, .06, .06, .14, 0x2a2a2e, W - .2, 1.05, .08); const rp = bx(piv, .05, .3, .05, 0xc8a860, W - .2, .88, .12); rp.rotation.z = .2;   // tirador de cuerda
+  // tejadillo de paja sobre la puerta y umbral de piedra
+  const th = bx(farmDyn, b.doorW + .9, .16, .9, 0xc8a850, b.x, b.fy + 2.7, b.doorZ + .45); th.rotation.x = .35;
+  for (let k = 0; k < 7; k++) bx(farmDyn, .14, .12, .14, 0xb8963e, b.x - b.doorW / 2 - .3 + k * (b.doorW + .6) / 6, b.fy + 2.52, b.doorZ + .86);
+  bx(farmDyn, b.doorW + .2, .1, .5, tmat('stone', .5), b.x, b.fy + .05, b.doorZ + .3);
+  DOORS18.push({ piv, x: b.x, z: b.doorZ, a: 0 });
+}
+function updDoors18(dt) {
+  for (const d of DOORS18) {
+    let near = Math.hypot(player.x - d.x, player.z - d.z) < 2.6;
+    const pn = near;
+    if (!near) for (const f of farmers18) if (f.p.visible && Math.hypot(f.p.position.x - d.x, f.p.position.z - d.z) < 2) { near = true; break; }
+    const tgt = near ? 1.45 : 0, was = d.a;
+    d.a += clamp(tgt - d.a, -dt * 2.6, dt * 2.6);
+    d.piv.rotation.y = d.a;
+    if (pn && was === 0 && d.a > 0 && SFX.door) SFX.door();
+  }
 }
 function lantern18(g, x, y, z) { bx(g, .22, .3, .22, 0xffe490, x, y, z, 1.1); bx(g, .28, .06, .28, 0x3a2414, x, y + .18, z); }
 
@@ -81,7 +141,7 @@ function buildFarm18() {
   FARM_HOUSES.forEach((h, i) => {
     h.fy = plinthY(h.x, h.z, h.w + .4, h.d + .4);
     const wallM = tmat(i === 1 ? 'plaster' : 'ashlar', .5);
-    hollow18(ext, int, h, wallM, 3);
+    hollow18(ext, int, h, wallM, 3); hutDoor18(h);
     gableRoof(ext, h.x, h.z, h.w + .7, h.d + .7, h.fy + 3, 2, tmat('shingle', 1), tmat('timber', .5));
     // ventanas, tejadillo de la puerta, chimenea, leña y macetas
     [-1, 1].forEach(s => { bx(ext, 1, .8, .08, 0xbfe4ff, h.x + s * 2.2, h.fy + 1.8, h.z + h.d / 2 + .02, .3); bx(ext, 1.2, .1, .14, 0x5a3820, h.x + s * 2.2, h.fy + 1.35, h.z + h.d / 2 + .06); });
@@ -111,7 +171,7 @@ function buildFarm18() {
   // molino (se entra; por dentro, de momento, paja, sacos y la muela. H6 lo convertirá en desván)
   {
     const m = MILL; m.fy = plinthY(m.x, m.z, m.w + .4, m.d + .4);
-    hollow18(ext, int, m, tmat('plaster', .5), m.H, 1.6);
+    hollow18(ext, int, m, tmat('plaster', .5), m.H, 1.6); hutDoor18(m);
     const y = m.fy;
     bx(ext, m.w + .6, .3, m.d + .6, 0x5a3820, m.x, y + m.H + .1, m.z);
     bx(ext, m.w - .6, 1.4, m.d - .6, tmat('roof', 1), m.x, y + m.H + .9, m.z); bx(ext, m.w - 2, 1.2, m.d - 2, tmat('roof', 1), m.x, y + m.H + 2.1, m.z);
@@ -175,7 +235,7 @@ function buildFarm18() {
       bx(ext, 1, .4, .8, 0x6b4428, nx, y + .2, nz); bx(ext, .8, .1, .6, 0xd8b85a, nx, y + .42, nz);
       for (let e = 0; e < 2; e++) { const egg = bx(farmDyn, .16, .2, .16, 0xe8e4c8, nx + (e ? .18 : -.18), y + .55, nz, .05); egg.visible = false; eggMeshes.push(egg); }
     }
-    signMesh(ext, 'GALLINERO', 1.8, .38, P.x, y + 1.45, P.z + P.d / 2 + .05, 0, { size: 30, bg: '#e8d3a0' });
+    penSign18(ext, 'GALLINERO', P.x - P.w / 2 + 1.6, y, P.z + P.d / 2 + .55);
     // los basiliscos galliformes: gallo con cola de serpiente y cresta roja
     hens18 = [];
     for (let k = 0; k < 4; k++) {
@@ -189,7 +249,10 @@ function buildFarm18() {
   {
     const P = QILIN_PEN, y = plinthY(P.x, P.z, P.w, P.d);
     bx(ext, P.w - .2, .04, P.d - .2, 0x7a8a4a, P.x, y + .02, P.z);
-    fence18(ext, P.x, P.z, P.w, P.d, y);
+    fence18(ext, P.x, P.z, P.w, P.d, y, 0, 1.8, MILK18.z);
+    // taburete de ordeñar
+    bx(ext, .42, .06, .42, 0x7a4f2e, MILK18.fx, y + .44, MILK18.z); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bx(ext, .06, .44, .06, 0x5a3820, MILK18.fx + a * .15, y + .22, MILK18.z + b * .15));
+    milkPail18 = grp(farmDyn, (MILK18.fx + MILK18.qx) / 2 + .1, y, MILK18.z + .35); bx(milkPail18, .32, .34, .32, 0x9aa0a8, 0, .17, 0); bx(milkPail18, .26, .03, .26, 0xf6f4ee, 0, .33, 0); milkPail18.visible = false;
     const sx = P.x - 2.5, sz = P.z - 2.6;
     [[-2, -1], [2, -1], [-2, 1], [2, 1]].forEach(([a, b]) => bx(ext, .18, 2.6, .18, 0x5a3820, sx + a, y + 1.3, sz + b));
     const rf = bx(ext, 4.8, .14, 2.8, 0x6b3a22, sx, y + 2.7, sz); rf.rotation.x = -.15;
@@ -198,7 +261,7 @@ function buildFarm18() {
     churnMeshes = [];
     for (let k = 0; k < 4; k++) { const ch = grp(farmDyn, P.x + P.w / 2 + .8, y, P.z - 2 + k * .8); bx(ch, .4, .7, .4, 0xb8bcc4, 0, .35, 0); bx(ch, .26, .14, .26, 0xd8dce4, 0, .76, 0); bx(ch, .5, .05, .05, 0x8a8e96, 0, .6, 0); ch.visible = false; churnMeshes.push(ch); }
     colBox(COL.town, P.x + P.w / 2 + .8, P.z - .8, .5, 3.4);
-    signMesh(ext, 'QILINES', 1.8, .38, P.x, y + 1.45, P.z + P.d / 2 + .05, 0, { size: 30, bg: '#e8d3a0' });
+    penSign18(ext, 'QILINES', P.x - P.w / 2 + 1.8, y, P.z + P.d / 2 + .55);
     // qilin: cuerpo de caballo, cabeza de dragón, cuerno, crin dorada y escamas de jade
     qilins18 = [];
     [[0x5fb08a, 1.25], [0x8ac8a0, 1.05]].forEach(([col, sc]) => {
@@ -242,7 +305,7 @@ const FARMERS18 = [
   { name: 'Fermín', job: 'hortelano', home: 0, tool: 'azada', tasks: [['cavar', -94, 86.9, 9], ['cavar', -83, 86.9, 9], ['recoger', -72, 86.9, 7], ['cavar', -91, 86.9, 8]] },
   { name: 'Rosario', job: 'hortelana', home: 0, tool: 'regadera', tasks: [['regar', -88.5, 89, 7], ['regar', -88.5, 92.5, 7], ['regar', -77.5, 89, 7], ['regar', -77.5, 92.5, 7], ['recoger', -77.5, 94.6, 6]] },
   { name: 'Petra', job: 'gallinera', home: 1, tool: 'cesta', tasks: [['pienso', -50, 87.4, 9], ['pienso', -55.2, 91, 7], ['huevos', -53, 87.4, 6], ['pozo', -60, 84.9, 5]] },
-  { name: 'Remedios', job: 'lechera', home: 2, tool: 'cubo', tasks: [['ordenar', -108.4, 89, 12], ['pienso', -114, 84.4, 8], ['pozo', -60, 84.9, 5]] },
+  { name: 'Remedios', job: 'lechera', home: 2, tool: 'cubo', tasks: [['ordenar', -111.7, 90.2, 14], ['pienso', -114, 84.4, 8], ['pozo', -60, 84.9, 5]] },
   { name: 'Anselmo', job: 'molinero', home: -1, tool: 'saco', tasks: [['saco_coge', -36, 83.6, 3], ['saco_deja', -88.5, 95.4, 3], ['descanso', -36, 83.6, 6]] },
 ];
 const FARM_LINES = {
@@ -293,7 +356,7 @@ function planTo(f, x, z) {
 // columna por la que se baja de la calle a cada sitio (pasillos entre huertos, o el propio punto si está libre)
 function laneAccess(x, z) {
   if (z < LANE_Z + 1) return x;
-  if (x < -104) return -106.5;                 // corral del qilin: por su lado este
+  if (x < -104) return -106.5;                 // corral del qilin: por su lado este (y entra por la portilla)
   if (x > -98.5 && x < -67) return x < -86 ? -88.5 : -77.5;
   if (x > -56 && x < -44) return x < -50 ? -56 : -44;
   return x;
@@ -305,7 +368,12 @@ function farmAct(f, dt) {
   else if (a === 'regar') { u.armR.rotation.x = -1.1; f.fx -= dt; if (f.fx <= 0 && wxNow().k !== 'lluvia') { f.fx = .12; burst(f.p.position.clone().add(new THREE.Vector3(Math.sin(f.p.rotation.y) * .9, .8, Math.cos(f.p.rotation.y) * .9)), [0x7ac8ff, 0xa8e0ff], 2, { e: .3, size: .04, dir: new THREE.Vector3(0, -1, 0) }); } }
   else if (a === 'recoger' || a === 'huevos') { u.body.rotation.x = .55; u.armR.rotation.x = -1 + Math.sin(T * 3) * .4; u.armL.rotation.x = -1 - Math.sin(T * 3) * .4; }
   else if (a === 'pienso') { u.armR.rotation.x = -.9 + Math.sin(T * 5) * .7; f.fx -= dt; if (f.fx <= 0) { f.fx = .7; burst(f.p.position.clone().add(new THREE.Vector3(Math.sin(f.p.rotation.y) * .8, 1, Math.cos(f.p.rotation.y) * .8)), [0xe8c860, 0xd8a840], 6, { e: .2, size: .04 }); } }
-  else if (a === 'ordenar') { u.sit = true; animPerson(f.p, T, false, dt); u.armR.rotation.x = -.9 + Math.sin(T * 8) * .2; u.armL.rotation.x = -.9 - Math.sin(T * 8) * .2; }
+  else if (a === 'ordenar') {
+    u.sit = true; animPerson(f.p, T, false, dt);
+    const on = milkReady18();
+    u.armR.rotation.x = -1.1 + (on ? Math.sin(T * 8) * .25 : 0); u.armL.rotation.x = -1.1 - (on ? Math.sin(T * 8) * .25 : 0);
+    f.fx -= dt; if (on && f.fx <= 0 && milkPail18) { f.fx = .25; burst(milkPail18.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .55, 0)), [0xffffff, 0xf4f0e6], 2, { e: .2, size: .035, dir: new THREE.Vector3(0, -1, 0) }); }
+  }
   else if (a === 'pozo') { u.armR.rotation.x = u.armL.rotation.x = -1.2 + Math.sin(T * 2.5) * .5; }
   else { u.armR.rotation.x *= .9; u.armL.rotation.x *= .9; }
 }
@@ -315,6 +383,7 @@ function farmTaskDone(f) {
   if (a === 'saco_coge' && f.sack) f.sack.visible = true;
   if (a === 'saco_deja' && f.sack) f.sack.visible = false;
   f.p.userData.sit = false; f.p.userData.body.rotation.x = 0;
+  if (milkPail18) milkPail18.visible = false;
 }
 function farmNight() { return !S || S.hour >= 20.5 || S.hour < 7; }
 function updFarmers(dt) {
@@ -341,7 +410,8 @@ function updFarmers(dt) {
       // si se aleja de la zona por un fallo, vuelve
       if (!inFarmZone(P.x, P.z, 2)) { P.set(d.tasks[0][1], meshH(d.tasks[0][1], d.tasks[0][2]), d.tasks[0][2]); f.path = []; }
     } else if (f.phase === 'work') {
-      f.t -= dt;
+      const milking = d.tasks[f.i][0] === 'ordenar';
+      if (!milking || milkReady18()) f.t -= dt;
       const look = { cavar: [0, 1], regar: [0, 1], recoger: [0, 1], huevos: [0, 1], pienso: [0, 1], ordenar: [-1, 0], pozo: [0, 1] }[d.tasks[f.i][0]];
       if (look) f.p.rotation.y = Math.atan2(look[0], look[1]);
       if (d.tasks[f.i][0] !== 'ordenar') animPerson(f.p, T, false, dt);
@@ -377,9 +447,18 @@ function updPens(dt) {
     if (!moving && head) head.rotation.x = Math.max(0, Math.sin(T * 6 + h.y * 3 + h.m.position.x)) * .9;
     if (Math.random() < dt * .03 && Math.hypot(player.x - h.m.position.x, player.z - h.m.position.z) < 18) { beep(rnd(700, 820), .08, 'square', .02, rnd(500, 600)); beep(rnd(900, 1000), .14, 'square', .02, rnd(600, 700), .09); }
   }
+  const milker = farmers18.find(f => f.d.job === 'lechera');
+  const wantMilk = milker && !milker.home && milker.d.tasks[milker.i][0] === 'ordenar' && (milker.phase === 'work' || milker.path.length <= 3);
   for (const q of qilins18) {
     animCreature(q.m, T);
-    penWander(q, dt, .55, true);
+    if (q === qilins18[0] && wantMilk) {
+      // el qilin va junto al taburete y se queda de costado para que lo ordeñen
+      const P = q.m.position, dx = MILK18.qx - P.x, dz = MILK18.z - P.z, L = Math.hypot(dx, dz);
+      if (L > .08) { P.x += dx / L * Math.min(L, .7 * dt); P.z += dz / L * Math.min(L, .7 * dt); q.m.rotation.y = Math.atan2(dx, dz); q.inPlace = false; }
+      else { q.inPlace = true; q.m.rotation.y += (0 - q.m.rotation.y) * Math.min(1, dt * 3); }
+      P.y = q.y; q.tgt = null;
+      if (milkPail18) milkPail18.visible = milker.phase === 'work' && q.inPlace;
+    } else { q.inPlace = false; penWander(q, dt, .55, true); }
     q.glowT -= dt;
     if (q.glowT <= 0) { q.glowT = rnd(3, 7); burst(q.m.position.clone().add(new THREE.Vector3(0, 1.6, 0)), [0xffd23a, 0xfff0a0, 0x8fe0b0], 10, { e: 1, size: .05 }); }
   }
@@ -391,6 +470,8 @@ function updPens(dt) {
   eggMeshes.forEach((e, i) => { const v = i < S.farm18.eggs; if (e.visible !== v) e.visible = v; });
   churnMeshes.forEach((c, i) => { const v = i < S.farm18.milk; if (c.visible !== v) c.visible = v; });
 }
+
+function milkReady18() { const q = qilins18[0]; return !!(q && q.inPlace && Math.abs(q.m.rotation.y) < .2); }
 
 /* ---------------- H3: el mercadillo ---------------- */
 const FARM_GOODS = {
@@ -456,14 +537,23 @@ step = function (dt) {
   if (S) safe17('granja', ensure18);
   if (!farmBuilt && townDyn) safe17('granja-obra', buildFarm18);
   _step18(dt);
-  if (mode === 'play' && farmBuilt) { safe17('campesinos', () => updFarmers(dt)); safe17('corrales', () => updPens(dt)); }
+  if (mode === 'play' && farmBuilt) { safe17('campesinos', () => updFarmers(dt)); safe17('corrales', () => updPens(dt)); safe17('puertas', () => updDoors18(dt)); }
 };
 (function () {
   if (!Q18.has('granja18') && !Q18.has('puesto18')) return;
-  const spots = { '': [-78, 103, 0, -.08], casa: [-86, 82.5, 0, -.1], molino: [-36, 81.2, 0, -.05], corral: [-50, 86, 3.14, -.25], qilin: [-104, 89, -1.57, -.15], huerto: [-80, 84.5, 3.14, -.2] };
+  const spots = { '': [-78, 103, 0, -.08], casa: [-86, 82.5, 0, -.1], molino: [-36, 81.2, 0, -.05], corral: [-50, 86, 3.14, -.25], qilin: [-104, 89, -1.57, -.15], huerto: [-80, 84.5, 3.14, -.2], ordeno: [-108, 93.5, -.85, -.3], carteles: [-114, 98.5, 0, -.1] };
   setTimeout(() => {
     const k = Q18.get('granja18') || '', s = spots[k] || spots[''];
     if (!Q18.has('look')) { teleport(s[0], s[1], s[2]); player.pitch = s[3]; }
     if (Q18.has('puesto18')) openFarmStall(Q18.get('puesto18') || 'huerta');
+    // ?ordeno18: adelanta hasta que Remedios está ordeñando y el qilin a su lado
+    if (Q18.has('ordeno18')) { const f = farmers18.find(f => f.d.job === 'lechera'); let n = 0;
+      while (n++ < 6000 && !(f.phase === 'work' && f.d.tasks[f.i][0] === 'ordenar' && milkReady18())) step(1 / 20);
+      for (let i = 0; i < 20; i++) step(1 / 20);
+      teleport(-108.2, 93.6, 0); player.yaw = .75; player.pitch = -.32;
+      console.log('ORDENO18 pasos=' + n + ' listo=' + milkReady18() + ' rem=' + f.p.position.x.toFixed(1) + ',' + f.p.position.z.toFixed(1) + ' qilin=' + qilins18[0].m.position.x.toFixed(1) + ',' + qilins18[0].m.position.z.toFixed(1)); }
+    // ?puerta18: entra andando en la casa de Petra y dice dónde acaba (prueba de que se puede pasar)
+    if (Q18.has('puerta18')) { const h = FARM_HOUSES[1]; teleport(h.x, h.z + 6, 0); player.pitch = -.1; keys.KeyW = true; for (let i = 0; i < 90; i++) step(1 / 20); keys.KeyW = false; step(1 / 20);
+      console.log('PUERTA18 jugador z=' + player.z.toFixed(2) + ' dentro=' + !!farmBldAt(player.x, player.z) + ' puerta=' + DOORS18[1].a.toFixed(2)); }
   }, 1500);
 })();

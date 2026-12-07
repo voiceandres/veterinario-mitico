@@ -173,7 +173,7 @@ function buildRoyal(g) {
   bx(g, 1.2, .08, .5, GOLD, 0, 1.0, -2.0);                                // estribo de lacayos
   // ruedas: grandes detrás, pequeñas delante, doradas con radios blancos
   [-1, 1].forEach(s => { wheel17(g, .78, .14, s * 1.0, .78, -1.2, GOLD, W, GOLD, 10, { inner: 0xf6f1e6 }); wheel17(g, .55, .12, s * .9, .55, 1.15, GOLD, W, GOLD, 8, { inner: 0xf6f1e6 }); });
-  [-.55, .55].forEach(x => bx(g, .08, .08, 2.6, GOLD, x, .8, 2.6));      // varas
+  // las varas y el arnés los pone harness17 según el tamaño del animal
 }
 function buildTide(g) {
   const T1 = 0x2bb3b8, T2 = 0x157a8a, PEARL = 0xf7eef2, NAC = 0xf4c6d6, COR = 0xff7a6a, GOLD = 0xe8c860;
@@ -206,7 +206,6 @@ function buildTide(g) {
   });
   // ruedas de caracola
   [-1, 1].forEach(s => { wheel17(g, .7, .16, s * 1.05, .7, -1.1, PEARL, NAC, GOLD, 12, { inner: 0x8adbe0 }); wheel17(g, .55, .14, s * 1.0, .55, 1.1, PEARL, NAC, GOLD, 10, { inner: 0x8adbe0 }); });
-  [-.55, .55].forEach(x => bx(g, .08, .08, 2.8, GOLD, x, .8, 2.8));
 }
 function buildWar(g) {
   const OAK = 0x5a3a20, OAK2 = 0x6e4a28, IRON = 0x45454c, RED = 0x8a1a1a, GOLD = 0xd8a830;
@@ -238,8 +237,57 @@ function buildWar(g) {
   bx(g, 1.4, .16, .7, OAK2, 0, 1.4, .8); bx(g, 1.3, .06, .6, 0x8a6a4a, 0, 1.5, .8); bx(g, 1.4, .5, .12, OAK2, 0, 1.65, .4);
   // ruedas gruesas de madera con llanta de hierro y pinchos
   [-1, 1].forEach(s => { wheel17(g, .75, .2, s * 1.12, .75, -1.2, IRON, OAK, IRON, 6, { inner: OAK, spike: 1 }); wheel17(g, .65, .2, s * 1.12, .65, 1.1, IRON, OAK, IRON, 6, { inner: OAK, spike: 1 }); });
-  // cadenas en vez de varas
-  [-.55, .55].forEach(x => { for (let z = 1.6; z < 3.5; z += .22) { const l = bx(g, .06, .1, .16, IRON, x, .9, z); l.rotation.z = (z * 10 | 0) % 2 ? Math.PI / 2 : 0; } });
+}
+/* arnés (8-12): el animal va atado al carruaje. Se mide su cuerpo y se le ponen pechera, cincha y sillín,
+   varas a los lados, tirantes hasta el balancín del carruaje y riendas hasta el pescante */
+const HARN17 = {
+  unicornio: { leather: 0x6a3a1c, metal: 0xe8b830, shaft: 0xe8b830, chain: false, rein: [0, 1.62, .85] },
+  nessie: { leather: 0x1f6f78, metal: 0xe8c860, shaft: 0xe8c860, chain: false, rein: [0, 1.75, .7] },
+  dragon: { leather: 0x3a2414, metal: 0x45454c, shaft: 0x5a3a20, chain: true, rein: [0, 1.75, .8] },
+};
+function strap17(g, a, b, w, h, col, chain) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz);
+  const o = grp(g, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  o.rotation.order = 'YXZ'; o.rotation.y = Math.atan2(dx, dz); o.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz));
+  if (!chain) bx(o, w, h, L, col, 0, 0, 0);
+  else for (let t = -L / 2 + .08; t < L / 2; t += .16) { const l = bx(o, .05, .1, .15, col, 0, 0, t); l.rotation.z = Math.round(t / .16) % 2 ? Math.PI / 2 : 0; }
+  return o;
+}
+function harness17(k) {
+  const H = HARN17[k] || HARN17.unicornio, P = carBeast.userData.parts;
+  const body = P && P.root && P.root.children[0]; if (!body) return;
+  carMesh.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(carMesh.matrixWorld).invert();
+  const bb = new THREE.Box3().setFromObject(body), lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9);
+  for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(inv); lo.min(v); hi.max(v); }
+  const hw = (hi.x - lo.x) / 2 + .03, y0 = lo.y - .03, y1 = hi.y + .03, ym = (y0 + y1) / 2, len = hi.z - lo.z;
+  const cz = hi.z - len * .18, gz = lo.z + len * .5;                     // pechera y cincha
+  // pechera y cincha van con el animal (botan con él al galope): se pasan a coordenadas del animal
+  const sc = carBeast.scale.x, bp = carBeast.position, onB = grp(carBeast);
+  const L2B = (x, y, z) => [(x - bp.x) / sc, (y - bp.y) / sc, (z - bp.z) / sc];
+  const ring = (z, d) => {
+    const [x0, yA, zz] = L2B(0, y1 + .04, z), [, yB] = L2B(0, y0 - .04, z), W = (hw * 2 + .1) / sc, T = .07 / sc, Dd = d / sc;
+    bx(onB, W, T, Dd, H.leather, x0, yA, zz); bx(onB, W, T, Dd, H.leather, x0, yB, zz);
+    [-1, 1].forEach(s => { bx(onB, T, yA - yB + T, Dd, H.leather, s * (hw + .03) / sc, (yA + yB) / 2, zz); bx(onB, T * 1.4, T * 1.6, T * 1.6, H.metal, s * (hw + .06) / sc, (yA + yB) / 2, zz, .25); });
+  };
+  ring(cz, .16); ring(gz, .2);
+  { const [x0, yA, zz] = L2B(0, y1 + .07, gz); bx(onB, (hw * 1.6) / sc, .06 / sc, .5 / sc, H.leather, x0, yA, zz); bx(onB, .14 / sc, .14 / sc, .14 / sc, H.metal, x0, yA + .08 / sc, zz, .3); }
+  // balancín delante del carruaje, varas a los lados y tirantes de la pechera al balancín
+  const FZ = 1.55, FY = .82;
+  bx(carMesh, hw * 2 + .5, .1, .1, H.shaft, 0, FY, FZ);
+  [-1, 1].forEach(s => {
+    const sx = s * (hw + .14);
+    strap17(carMesh, new THREE.Vector3(s * .55, FY, FZ - .25), new THREE.Vector3(sx, ym, gz - .3), .08, .08, H.shaft);   // vara hasta el costado
+    strap17(carMesh, new THREE.Vector3(sx, ym, gz - .3), new THREE.Vector3(sx, ym, cz + .2), .08, .08, H.shaft);         // vara a lo largo del cuerpo
+    bx(carMesh, .1, .22, .1, H.metal, sx, ym, gz, .2);                                                                    // anilla de la cincha
+    strap17(carMesh, new THREE.Vector3(s * (hw + .06), ym - .05, cz), new THREE.Vector3(s * (hw + .25), FY, FZ + .05), .05, .1, H.chain ? H.metal : H.leather, H.chain);   // tirante
+  });
+  // riendas: de la cabeza al pescante
+  const head = P.heads && P.heads[0];
+  if (head) {
+    const hp = carMesh.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
+    [-1, 1].forEach(s => strap17(carMesh, new THREE.Vector3(hp.x + s * .14, hp.y - .05, hp.z), new THREE.Vector3(s * .2, H.rein[1], H.rein[2]), .03, .03, H.leather));
+  }
 }
 const CAR_BUILD = { unicornio: buildRoyal, nessie: buildTide, dragon: buildWar };
 function applyCarKind() {
@@ -251,6 +299,7 @@ function applyCarKind() {
   const body = grp(carMesh); CAR_BUILD[k](body);
   const c = CARRO[k];
   carBeast = makePetMesh(c.beast()); carBeast.scale.setScalar(c.sc); carBeast.position.set(0, 0, c.bz); carBeast.userData.flying = false; carMesh.add(carBeast);
+  try { harness17(k); } catch (e) { console.warn('arnés', e); }
   carBuiltKind = k;
 }
 const _setupCar17 = setupCar;
