@@ -166,6 +166,7 @@ step = function (dt) {
 (function () {
   const _dh = debugHooks;
   debugHooks = function () {
+    if (Q15.has('gotest')) sessionStorage.setItem('vm_go', Q15.get('gotest') || 'nueva');   // prueba: arranque tras recargar
     const go = sessionStorage.getItem('vm_go');
     if (go) {
       sessionStorage.removeItem('vm_go');

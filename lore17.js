@@ -532,12 +532,15 @@ function updWeather(dt) {
 /* =========================================================
    enganche y depuración
    ========================================================= */
+// si algo de lo nuevo falla, se avisa una vez por consola y el juego sigue
+const SAFE_ERR = {};
+function safe17(k, f) { try { return f(); } catch (e) { if (!SAFE_ERR[k]) { SAFE_ERR[k] = 1; console.error('[' + k + ']', e); } } }
 const _step17 = step;
 step = function (dt) {
-  if (S) ensure17();
+  if (S) safe17('carro', ensure17);
   _step17(dt);
-  updWeather(dt);
-  if (mode === 'play') { updKids(dt); carSounds17(dt); }
+  safe17('tiempo', () => updWeather(dt));
+  if (mode === 'play') { safe17('niños', () => updKids(dt)); safe17('carruaje', () => carSounds17(dt)); }
 };
 (function () {
   const k = Q17.get('carro17');
@@ -545,6 +548,8 @@ step = function (dt) {
     if (Q17.has('conduce17')) { teleport(car.x + 2, car.z, 0); enterCar(); keys.KeyW = true; for (let i = 0; i < 30; i++) step(1 / 20); keys.KeyW = false; for (let i = 0; i < 10; i++) step(1 / 20); }
   }, 1300);
   if (Q17.has('establo17')) setTimeout(() => openStable(), 1800);
+  if (Q17.has('estado17')) setInterval(() => { try { step(1 / 20); } catch (e) { console.log('ERRSTEP ' + String(e.stack).slice(0, 400)); } }, 700);
+  if (Q17.has('estado17')) setInterval(() => console.log('ESTADO mode=' + mode + ' ui=' + ui + ' hour=' + (S && S.hour.toFixed(2)) + ' money=' + (S && S.money) + ' paused=' + (typeof clockPaused === 'function' && clockPaused())), 1500);
   if (Q17.has('wxdbg')) setTimeout(() => console.log('WX ' + JSON.stringify(wx) + ' fog ' + scene.fog.near.toFixed(1) + '/' + scene.fog.far.toFixed(1) + ' S.wx ' + JSON.stringify(S.wx) + ' kids ' + KIDS.filter(k => k.p.visible).length), 4000);
 })();
 
@@ -668,7 +673,7 @@ function updSnowCover() {
 }
 // al dormir, lo que nevó de noche sigue ahí por la mañana (se funde según el tiempo del día nuevo)
 const _step17b = step;
-step = function (dt) { _step17b(dt); updSnowCover(); };
+step = function (dt) { _step17b(dt); safe17('nieve', updSnowCover); };
 // el icono del HUD explica los efectos al pasar el ratón
 const _updWxHud17 = updWxHud;
 updWxHud = function () { _updWxHud17(); if (wxHud) { const t = WX_FX[wxNow().k].txt + (S && S.snowCover > .05 ? ` · Nieve cuajada: ${Math.round(S.snowCover * 100)} %` : ''); if (wxHud.title !== t) wxHud.title = t; } };

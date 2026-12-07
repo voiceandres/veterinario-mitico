@@ -453,10 +453,10 @@ wxIndoor = function () { const c = camera.position; return _wxIndoor18() || !!fa
 /* ---------------- enganche y depuración ---------------- */
 const _step18 = step;
 step = function (dt) {
-  if (S) ensure18();
-  if (!farmBuilt && townDyn) buildFarm18();
+  if (S) safe17('granja', ensure18);
+  if (!farmBuilt && townDyn) safe17('granja-obra', buildFarm18);
   _step18(dt);
-  if (mode === 'play' && farmBuilt) { updFarmers(dt); updPens(dt); }
+  if (mode === 'play' && farmBuilt) { safe17('campesinos', () => updFarmers(dt)); safe17('corrales', () => updPens(dt)); }
 };
 (function () {
   if (!Q18.has('granja18') && !Q18.has('puesto18')) return;
