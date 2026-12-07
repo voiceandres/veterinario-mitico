@@ -235,6 +235,9 @@ let townDyn = null;
 const flyers = [], walkers = [], critters = [], angelCritters = [];
 let caveGlow = null; // F2: luz de la boca de la cueva (parpadea de noche)
 let windmill = null, fountainKraken = null, carMesh = null, angelGateMesh = null, angelObj = null, angelSpawnT = 6;
+// H1: zona del pueblo campesino en el oeste del valle (se construye en lore18.js)
+const FARM_ZONE = { x1: -124, x2: -24, z1: 70, z2: 100 };
+function inFarmZone(x, z, m = 0) { return x > FARM_ZONE.x1 - m && x < FARM_ZONE.x2 + m && z > FARM_ZONE.z1 - m && z < FARM_ZONE.z2 + m; }
 function buildTown() {
   _seed = 777;
   HOUSES.length = 0; flyers.length = 0; walkers.length = 0; critters.length = 0; angelCritters.length = 0;
@@ -312,19 +315,16 @@ function buildTown() {
   for (let i = 0; i < 150; i++) {
     const x = srnd(-150, 150), z = srnd(76, 210);
     if (isValleyPath(x, z) || Math.abs(z - 132 - Math.sin(x * .025) * 14) < 10) continue;
-    const ps = srnd(1.3, 2.4); pine(st, x, z, ps); colBox(L, x, z, .6 * ps, .6 * ps);
+    const ps = srnd(1.3, 2.4);
+    if (inFarmZone(x, z, 3)) { pine(new THREE.Group(), x, z, ps); continue; }   // H1: sitio para el pueblo campesino (lore18)
+    pine(st, x, z, ps); colBox(L, x, z, .6 * ps, .6 * ps);
   }
   for (let i = 0; i < 8; i++) {
     const x = srnd(-115, -28), z = srnd(82, 170);
-    if (isValleyPath(x, z) || Math.abs(z - 132 - Math.sin(x * .025) * 14) < 14) continue;
+    if (isValleyPath(x, z) || Math.abs(z - 132 - Math.sin(x * .025) * 14) < 14 || inFarmZone(x, z, 5)) continue;
     const y = terrainH(x, z); bx(st, 6, 4, 5, tmat('ashlar', .5), x, y + 2, z); gableRoof(st, x, z, 6.6, 5.6, y + 4, 2, tmat('shingle', 1), tmat('timber', .5)); colBox(L, x, z, 6.2, 5.2);
   }
-  // molino en el camino oeste del valle
-  { const x = -68, z = 114, y = terrainH(x, z);
-    bx(st, 3.4, 9.5, 3.4, tmat('plaster', .5), x, y + 4.75, z); bx(st, 4, 2, 4, tmat('roof', 1), x, y + 10.2, z);
-    colBox(L, x, z, 3.8, 3.8);
-    windmill = grp(townDyn, x, y + 9.8, z - 2.1);
-    for (let i = 0; i < 4; i++) { const b = grp(windmill); b.rotation.z = i * Math.PI / 2; bx(b, .3, 6, .1, 0x6b4428, 0, 3, 0); bx(b, 1.4, 4.6, .05, 0xf4ecd8, .8, 3.4, 0); } }
+  // molino: ahora es el del pueblo campesino (lore18.js, buildFarm18)
   // encrucijada de los 4 caminos del valle (0, VALLEY_Y, 105)
   { const vy = VALLEY_Y;
     bx(st, .22, 3.0, .22, 0x5a3820, 4.5, vy + 1.5, 100.5);
@@ -526,7 +526,7 @@ function spawnTownLife() {
     walkers.push(w);
   });
   // criaturas silvestres en la pradera del valle
-  [[-42, 114, 'unicornio'], [-82, 102, 'grifo'], [-56, 94, 'dragon']].forEach(([cx, cz, sp]) => {
+  [[-42, 114, 'unicornio'], [-138, 112, 'grifo'], [-140, 86, 'dragon']].forEach(([cx, cz, sp]) => {
     const m = makePetMesh({ sp, color: ESPECIES[sp].base }); m.scale.setScalar(1.4); m.position.set(cx, terrainH(cx, cz), cz); townDyn.add(m);
     critters.push({ m, kind: 'wander', cx, cz, r: 8, t: 0, tgt: new THREE.Vector3(cx, terrainH(cx, cz), cz) });
   });
