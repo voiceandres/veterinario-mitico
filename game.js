@@ -1721,4 +1721,6 @@ function debugHooks() {
   if (q.has('menu')) toMenu();
   for (let i = 0; i < 3; i++) step(1 / 60);
 }
-(document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Pixelify Sans"'), document.fonts.load('700 20px Nunito')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(init, init);
+// arranca cuando estén TODOS los scripts (lore*.js) cargados: con las fuentes en caché, la promesa se resolvía antes y se perdían los enganches (Nueva partida no arrancaba tras recargar)
+const domReady = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+domReady.then(() => document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Pixelify Sans"'), document.fonts.load('700 20px Nunito')]), new Promise(r => setTimeout(r, 2500))]) : null).then(init, init);
