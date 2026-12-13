@@ -196,7 +196,9 @@ function stallBooth(st, dyn, L, d) {
   }
   const odd = Math.abs(Math.sin(d.ry)) > .5;
   const sgn = signMesh(dyn, d.n, 1.8, .35, 0, 0, 0, 0, { size: 44, w: 384, h: 72, bg: '#f4ecd8', border: '#3a2614' });
-  sgn.position.set(d.x + Math.sin(d.ry) * .7, d.board ? 2.9 : 2.35, d.z + Math.cos(d.ry) * .7); sgn.rotation.y = d.ry;
+  const so = d.board ? .23 : .7;   // J18: en el tablón, el cartel va apoyado sobre el tejadillo (antes flotaba delante)
+  sgn.position.set(d.x + Math.sin(d.ry) * so, d.board ? 2.83 : 2.35, d.z + Math.cos(d.ry) * so); sgn.rotation.y = d.ry;
+  if (d.board) [-.7, .7].forEach(k => { const p = bx(dyn, .08, .22, .08, 0x4a2e18, d.x + Math.sin(d.ry) * .18 + Math.cos(d.ry) * k, 2.76, d.z + Math.cos(d.ry) * .18 - Math.sin(d.ry) * k); p.rotation.y = d.ry; });
   const bw = odd ? 1.4 : 3.1, bd = odd ? 3.1 : 1.4;
   colBox(L, d.x, d.z, bw, bd);
   // vendedor detrás del puesto
@@ -236,6 +238,7 @@ const flyers = [], walkers = [], critters = [], angelCritters = [];
 let caveGlow = null; // F2: luz de la boca de la cueva (parpadea de noche)
 let windmill = null, fountainKraken = null, carMesh = null, angelGateMesh = null, angelObj = null, angelSpawnT = 6;
 // H1: zona del pueblo campesino en el oeste del valle (se construye en lore18.js)
+const VALLEY_HOUSES = [];
 const FARM_ZONE = { x1: -124, x2: -24, z1: 70, z2: 100 };
 function inFarmZone(x, z, m = 0) { return x > FARM_ZONE.x1 - m && x < FARM_ZONE.x2 + m && z > FARM_ZONE.z1 - m && z < FARM_ZONE.z2 + m; }
 function buildTown() {
@@ -319,9 +322,12 @@ function buildTown() {
     if (inFarmZone(x, z, 3)) { pine(new THREE.Group(), x, z, ps); continue; }   // H1: sitio para el pueblo campesino (lore18)
     pine(st, x, z, ps); colBox(L, x, z, .6 * ps, .6 * ps);
   }
+  VALLEY_HOUSES.length = 0;
   for (let i = 0; i < 8; i++) {
     const x = srnd(-115, -28), z = srnd(82, 170);
     if (isValleyPath(x, z) || Math.abs(z - 132 - Math.sin(x * .025) * 14) < 14 || inFarmZone(x, z, 5)) continue;
+    VALLEY_HOUSES.push({ x, z });
+    if (typeof valleyHouseHook === 'function' && valleyHouseHook(st, L, x, z)) continue;   // lore20: casa del ermitaño
     const y = terrainH(x, z); bx(st, 6, 4, 5, tmat('ashlar', .5), x, y + 2, z); gableRoof(st, x, z, 6.6, 5.6, y + 4, 2, tmat('shingle', 1), tmat('timber', .5)); colBox(L, x, z, 6.2, 5.2);
   }
   // molino: ahora es el del pueblo campesino (lore18.js, buildFarm18)
@@ -780,9 +786,7 @@ const BUILDERS = {
     hitbox(dyn, 2, 1.4, .9, dx, .8, dz, { label: () => 'Recepción · agenda de citas', action: () => openAgenda() });
     picMesh(st, clockTex, .7, .7, dx, 2.6, c.z + 3.36, Math.PI);
     hitbox(dyn, .8, .8, .3, dx, 2.6, c.z + 3.3, { label: () => 'Reloj · agenda y fin del día', action: () => openAgenda() });
-    picMesh(st, corkTex, 1.7, 1.25, c.x + 2.2, 2.0, c.z - 3.36, 0);
-    signMesh(st, 'MEJORAS', 1.1, .28, c.x + 2.2, 2.8, c.z - 3.35, 0, { size: 44, w: 256, h: 64 });
-    hitbox(dyn, 1.8, 1.4, .4, c.x + 2.2, 2.0, c.z - 3.2, { label: () => 'Tablón de mejoras · encargar obras', action: () => openUpgrades() });
+    // J20: sin tablón de mejoras en la recepción (las obras se encargan en la carpintería del pueblo)
     picMesh(st, staffBoardTex, 1.3, 1.0, c.x + 3.36, 2.0, c.z - 1.9, -Math.PI / 2);
     signMesh(st, 'PERSONAL', 1.0, .26, c.x + 3.35, 2.65, c.z - 1.9, -Math.PI / 2, { size: 44, w: 256, h: 64 });
     hitbox(dyn, .4, 1.3, 1.4, c.x + 3.2, 2.0, c.z - 1.9, { label: () => 'Tablón de personal · contratar', action: () => openStaff() });
@@ -802,7 +806,7 @@ const BUILDERS = {
     R.table = new THREE.Vector3(tx, .96, tz); R.cust = rotOff(tx, tz, ry, 0, 1.25); R.custRy = Math.PI + ry;
     R.staffPos = rotOff(tx, tz, ry, 0, -1.25); R.staffRy = ry;
     bx(st, .05, .9, .05, 0x222222, tx, GRID.H - .45, tz); bx(st, .7, .16, .7, 0x2f9a4a, tx, GRID.H - .95, tz);
-    if (S.up.escaner) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.7, .06, 4, 12), mat(0x7ae0ff, .9)); ring.rotation.x = Math.PI / 2; ring.position.set(tx, 2.1, tz); dyn.add(ring); fx.push({ t: 'ring', o: ring, y: 2.1 }); }
+    // J22: sin el anillo flotante del escáner sobre la camilla
     if (S.up.camilla) bx(st, odd ? .9 : 1.5, .03, odd ? 1.5 : .9, 0xff8a5a, tx, .975, tz, .25);
     const Sh = layOf(R, 'estanteria', -2.0, -3.05, 1.8, .8); remedyShelf(st, dyn, L, Sh.x, Sh.z, Sh.ry);
     const Le = layOf(R, 'atril', 2.7, 2.4, .7, .7); lectern(st, dyn, L, Le.x, Le.z, Le.ry);
@@ -1000,10 +1004,12 @@ function buildClinic() {
   }
   // fachada de la entrada
   const ec = slotCenter(GRID.entrance), fz = ec.z + hs;
-  signMesh(st, 'VETERINARIO MÍTICO', 4.8, .9, ec.x, 3.15, fz + .2, 0, { size: 52, bg: '#e9a23b' });
-  signMesh(st, 'Horario\n9:00 – 20:00', .7, .45, ec.x - 1.35, 1.6, fz + .2, 0, { size: 34, w: 256, h: 160, bg: '#f4ecd8', border: '#3a2614' });
-  openSign = signMesh(dyn, 'ABIERTO', .8, .32, ec.x + 1.35, 1.6, fz + .2, 0, { size: 40, w: 256, h: 96, bg: '#8fe07a' });
-  closedSign = signMesh(dyn, 'CERRADO', .8, .32, ec.x + 1.35, 1.6, fz + .2, 0, { size: 40, w: 256, h: 96, bg: '#e07a6a' });
+  // J19: el rótulo cabe entero y el horario y el ABIERTO/CERRADO van colgados en la puerta (antes los tapaban el marco y las contraventanas)
+  signMesh(st, 'VETERINARIO MÍTICO', 4.8, .9, ec.x, 3.15, fz + .26, 0, { size: 92, w: 1024, h: 192, bg: '#e9a23b' });
+  signMesh(st, 'Horario\n9:00 – 20:00', .62, .38, ec.x, .85, fz + .17, 0, { size: 40, w: 256, h: 160, bg: '#f4ecd8', border: '#3a2614' });
+  openSign = signMesh(dyn, 'ABIERTO', .72, .28, ec.x, 1.24, fz + .17, 0, { size: 52, w: 256, h: 96, bg: '#8fe07a' });
+  closedSign = signMesh(dyn, 'CERRADO', .72, .28, ec.x, 1.24, fz + .17, 0, { size: 52, w: 256, h: 96, bg: '#e07a6a' });
+  [-.22, .22].forEach(k => bx(dyn, .015, .2, .015, 0x2a2a2a, ec.x + k, 1.45, fz + .16));
   [-1, 1].forEach(sx => { const l = new THREE.Mesh(BOX, lampMat); l.scale.set(.25, .35, .25); l.position.set(ec.x + sx * 1.15, 2.3, fz + .32); dyn.add(l); bx(st, .08, .3, .3, 0x2a2a30, ec.x + sx * 1.15, 2.3, fz + .2); });
   bx(st, 2.6, .15, 1.2, tmat('stone', .5), ec.x, .07, fz + .75); bx(st, 1.4, .02, .8, 0x9a3a2a, ec.x, .16, fz + .7);
   if (!BUILD_CUTAWAY) bx(st, 1, 2.4, 1, tmat('brick', 1), ec.x - 2, H + 2.2, ec.z - 1.5);

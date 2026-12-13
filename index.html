@@ -228,28 +228,44 @@ ol.clues li{margin:.45em 0;font-size:1.1em;line-height:1.45}
   <div class="foot">Ratón para mirar · WASD para moverte · E para interactuar</div>
 </div></div>
 <div id="modal" class="hidden"><div id="mbox" class="panel"></div></div>
+<script>
+// aviso visible de errores (pantallas negras): se ve sin abrir la consola
+(function () {
+  const NL = String.fromCharCode(10); let n = 0;
+  const show = m => { if (n++ > 3) return; const put = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:10px;z-index:99999;max-width:80vw;background:#5a0a0a;color:#fff;font:13px monospace;padding:8px 10px;border:2px solid #ff6a6a;white-space:pre-wrap;bottom:' + (10 + (n - 1) * 90) + 'px'; d.textContent = '⚠ Error del juego (hazle foto para Brasa):' + NL + m; document.body.appendChild(d); }; document.body ? put() : addEventListener('DOMContentLoaded', put); };
+  const stk = x => x && x.stack ? x.stack.split(NL).slice(0, 4).join(NL) : String(x);
+  addEventListener('error', e => show((e.message || '') + NL + String(e.filename || '').split('/').pop() + ':' + e.lineno + (e.error ? NL + stk(e.error) : '')));
+  addEventListener('unhandledrejection', e => show(stk(e.reason)));
+  const _e = console.error; console.error = function (...a) { show(a.map(stk).join(' ').slice(0, 500)); return _e.apply(this, a); };
+})();
+</script>
 <script src="lib/three.min.js"></script>
-<script src="data.js?v=191"></script>
-<script src="engine.js?v=191"></script>
-<script src="world.js?v=191"></script>
-<script src="game.js?v=191"></script>
-<script src="lore.js?v=191"></script>
-<script src="lore2.js?v=191"></script>
-<script src="lore3.js?v=191"></script>
-<script src="lore4.js?v=191"></script>
-<script src="lore5.js?v=191"></script>
-<script src="lore6.js?v=191"></script>
-<script src="lore7.js?v=191"></script>
-<script src="lore8.js?v=191"></script>
-<script src="lore9.js?v=191"></script>
-<script src="lore10.js?v=191"></script>
-<script src="lore11.js?v=191"></script>
-<script src="lore12.js?v=191"></script>
-<script src="lore13.js?v=191"></script>
-<script src="lore14.js?v=191"></script>
-<script src="lore15.js?v=191"></script>
-<script src="lore16.js?v=191"></script>
-<script src="lore17.js?v=191"></script>
-<script src="lore18.js?v=191"></script>
+<script src="data.js?v=206"></script>
+<script src="engine.js?v=206"></script>
+<script src="world.js?v=206"></script>
+<script src="game.js?v=206"></script>
+<script src="lore.js?v=206"></script>
+<script src="lore2.js?v=206"></script>
+<script src="lore3.js?v=206"></script>
+<script src="lore4.js?v=206"></script>
+<script src="lore5.js?v=206"></script>
+<script src="lore6.js?v=206"></script>
+<script src="lore7.js?v=206"></script>
+<script src="lore8.js?v=206"></script>
+<script src="lore9.js?v=206"></script>
+<script src="lore10.js?v=206"></script>
+<script src="lore11.js?v=206"></script>
+<script src="lore12.js?v=206"></script>
+<script src="lore13.js?v=206"></script>
+<script src="lore14.js?v=206"></script>
+<script src="lore15.js?v=206"></script>
+<script src="lore16.js?v=206"></script>
+<script src="lore17.js?v=206"></script>
+<script src="lore18.js?v=206"></script>
+<script src="lore19.js?v=206"></script>
+<script src="lore20.js?v=206"></script>
+<script src="lore21.js?v=206"></script>
+<script src="lore22.js?v=206"></script>
+<script src="lore23.js?v=206"></script>
 </body>
 </html>

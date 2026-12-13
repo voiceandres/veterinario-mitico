@@ -136,7 +136,7 @@ buildLabInterior = function (st, dyn, L, R) {
   hitbox(dyn, 2.6, 2.4, 1.2, mx, 1.2, mz + .1, { label: () => 'Fusionador de ADN · experimentar', action: () => openLab('fusion') });
   // incubadoras (solo para la fusión)
   const ipos = [[1.5, -2.7], [2.6, -2.7], [1.5, -1.6], [2.6, -1.6]];
-  for (let k = 0; k < 1 + S.up.incubadoras; k++) {
+  for (let k = 0; k < Math.min(1 + S.up.incubadoras, ipos.length); k++) {   // 12-12: tope por si la partida trae más niveles de la cuenta
     const ix = c.x + ipos[k][0], iz = c.z + ipos[k][1];
     bx(st, .85, .55, .85, 0x5a4a3a, ix, .27, iz); bx(st, .75, .06, .75, 0xd0a060, ix, .57, iz);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(.38, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffe0b0, transparent: true, opacity: .3 })); dome.position.set(ix, .6, iz); dyn.add(dome);

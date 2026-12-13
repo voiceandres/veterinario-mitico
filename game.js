@@ -1029,7 +1029,7 @@ function openStaff() {
     const fullRole = r.max && staffCount(c.role) >= r.max;
     const fullCap = S.staff.length >= maxS;
     const dis = !hasR || fullRole || fullCap;
-    const why = !hasR ? `Sin ${SALAS[r.room].n}` : fullRole ? 'Máximo alcanzado' : fullCap ? 'Sin plazas' : `Contratar (${c.salary} 💰/d)`;
+    const why = !hasR ? `Sin ${SALAS[r.room] ? SALAS[r.room].n : 'laboratorio (sótano)'}` :   /* J20: el lab no está en SALAS y esto rompía el panel */ fullRole ? 'Máximo alcanzado' : fullCap ? 'Sin plazas' : `Contratar (${c.salary} 💰/d)`;
     return `<div class="item"><div class="ic">${r.i}</div><div class="t"><b>${c.name}</b> · ${r.n}<br>${r.d}<br><small>${c.trait}</small></div>
       <button class="sm" data-hire="${c.id}" ${dis ? 'disabled' : ''}>${why}</button></div>`;
   }).join('')}</div>`;
@@ -1085,7 +1085,7 @@ function openBook() {
 /* ---------------- SALA PERTURBANTE / LABORATORIO ---------------- */
 function fusionCost() { return 40; }
 function breedCost() { return 25; }
-function maxEggs() { return 1 + S.up.incubadoras; }
+function maxEggs() { return Math.min(4, 1 + S.up.incubadoras); }
 function eggDurationMs() {
   const base = [60, 42, 26][S.up.incuRapida] || 60;
   return Math.round(base * (hasRole('cientifico') ? .7 : 1) * 1000);
